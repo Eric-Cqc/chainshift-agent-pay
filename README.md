@@ -92,3 +92,7 @@ python partner_verify.py warehouse-proof.json /path/to/warehouse.pub --source-di
 ## 竞赛口径
 
 [支付宝委托支付接入说明](https://aipay.alipay.com/docs/agent-pay/delegation-pay.html)规定用户先授权金额、次数和有效期，标准版产品需完成签约，当前说明此产品不支持沙箱调试。ChainShift 的本地回执用于验证业务逻辑。实际 Agent Pay 演示需要与签约和授权相匹配的真实商户、交易结果及履约回执。应优先验证 Agent 按新授权代买第三方复检服务，独立于被冻结的原货款。
+
+## System Architecture
+
+![System Architecture](docs/architecture-diagram.png)
