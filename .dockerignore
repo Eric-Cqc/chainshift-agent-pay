@@ -1,0 +1,9 @@
+*
+!*.py
+!*.html
+!requirements.txt
+!fixtures/
+!fixtures/*.csv
+!fixtures/*.eml
+!fixtures/*.pdf
+!fixtures/*.txt

@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChainShift 资金门禁与调度 (仿真环境)</title>
+    <style>
+        /* ================= 基础变量与无障碍 ================= */
+        :root {
+            --ink-base: #111214;
+            --ink-surface: #1A1B1E;
+            --ink-border: #2C2D31;
+            --text-warm: #F4EFE6;
+            --text-muted: #A19D94;
+            --teal: #10B981;    
+            --amber: #F59E0B;   
+            --red: #EF4444;
+            --blue: #3B82F6;
+            --font-sys: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --transition-speed: 0.3s;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            :root { --transition-speed: 0.01ms; }
+            * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--ink-base); color: var(--text-warm);
+            font-family: var(--font-sys); -webkit-font-smoothing: antialiased;
+            min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column;
+            padding-bottom: 80px; /* 留出底部复检横条空间 */
+        }
+
+        button {
+            background: none; border: none; font: inherit; color: inherit;
+            cursor: pointer; transition: all var(--transition-speed);
+        }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:focus-visible { outline: 2px solid var(--text-warm); outline-offset: 2px; }
+
+        /* ================= 布局与模拟警告 ================= */
+        .sim-banner {
+            background-color: var(--amber); color: #000; text-align: center;
+            padding: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+        }
+
+        .container {
+            max-width: 1440px; margin: 0 auto; padding: 2rem;
+            display: grid; grid-template-columns: 1fr; gap: 3rem; flex: 1;
+        }
+        @media (min-width: 1024px) { .container { grid-template-columns: 3fr 2fr; } }
+        @media (max-width: 768px) { .container { padding: 1rem; gap: 2rem; } }
+
+        /* ================= 排版与面板 ================= */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        
+        .case-switcher { display: flex; gap: 0.5rem; }
+        .case-switcher button {
+            padding: 0.4rem 0.75rem; border: 1px solid var(--ink-border);
+            border-radius: 4px; font-size: 0.85rem; color: var(--text-muted);
+        }
+        .case-switcher button.active { border-color: var(--text-warm); color: var(--text-warm); }
+
+        .editorial-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; }
+        
+        header { border-bottom: 1px solid var(--ink-border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+        .huge-amount { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 2rem; }
+        
+        .metrics-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1.5rem; border-top: 1px dashed var(--ink-border); padding-top: 1.5rem;
+        }
+        .metric-value { font-size: 1.25rem; font-weight: 500; margin-top: 0.25rem; }
+
+        /* ================= CSS 状态管线 ================= */
+        .pipeline {
+            display: flex; align-items: center; justify-content: space-between;
+            margin: 3rem 0; padding: 1rem; background: var(--ink-surface); border-radius: 8px; border: 1px solid var(--ink-border);
+            overflow-x: auto; white-space: nowrap; gap: 1rem;
+        }
+        .pl-step {
+            display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+            position: relative; z-index: 1; flex: 1; min-width: 80px;
+        }
+        .pl-dot {
+            width: 16px; height: 16px; border-radius: 50%; background: var(--ink-base);
+            border: 2px solid var(--ink-border); transition: all var(--transition-speed);
+        }
+        .pl-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+        .pl-line {
+            flex: 2; height: 2px; background: var(--ink-border); position: relative;
+            min-width: 40px; margin-top: -1.5rem; transition: background var(--transition-speed);
+        }
+        
+        .status-pass .pl-dot { border-color: var(--teal); background: var(--teal); }
+        .status-pass .pl-label { color: var(--teal); }
+        .status-warn .pl-dot { border-color: var(--amber); background: var(--amber); }
+        .status-warn .pl-label { color: var(--amber); }
+        .status-block .pl-dot { border-color: var(--red); background: var(--red); }
+        .status-block .pl-label { color: var(--red); }
+        .line-active { background: var(--teal); }
+        .line-block { background: var(--red); }
+
+        /* ================= 内容区构件 ================= */
+        .section-title { font-size: 1.1rem; font-weight: 500; margin-bottom: 1.5rem; border-left: 3px solid var(--text-warm); padding-left: 0.75rem; }
+        
+        .intake-card { background: var(--ink-surface); padding: 1.25rem; border-radius: 6px; margin-bottom: 1rem; border: 1px solid var(--ink-border); }
+        .quote-block { border-left: 2px solid var(--amber); padding-left: 1rem; margin: 1rem 0; color: var(--text-muted); font-style: italic; line-height: 1.6; font-size: 0.95rem; }
+        
+        .timeline { border-left: 2px solid var(--ink-border); padding-left: 1.5rem; margin-left: 0.5rem; }
+        .timeline-item { position: relative; margin-bottom: 1.5rem; }
+        .timeline-item::before { content: ''; position: absolute; left: -1.85rem; top: 0.25rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-border); }
+        .timeline-time { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .timeline-desc { font-size: 0.95rem; line-height: 1.4; }
+
+        .btn-primary { background: var(--text-warm); color: var(--ink-base); padding: 0.75rem 1.5rem; border-radius: 4px; font-weight: 500; text-align: center; }
+        .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+        .btn-danger { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid var(--red); padding: 0.75rem 1.5rem; border-radius: 4px; text-align: center;}
+        .btn-danger:hover:not(:disabled) { background: var(--red); color: white; }
+        .btn-outline { border: 1px solid var(--ink-border); padding: 0.75rem 1.5rem; border-radius: 4px; }
+        .btn-outline:hover:not(:disabled) { border-color: var(--text-warm); }
+        
+        .tag { padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.75rem; text-transform: uppercase; border: 1px solid currentColor; }
+        .text-teal { color: var(--teal); } .text-amber { color: var(--amber); } .text-red { color: var(--red); } .text-blue { color: var(--blue); }
+        .meta-text { font-size: 0.8rem; color: var(--text-muted); }
+        .mono-block { background: var(--ink-base); padding: 1rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted); word-break: break-all; margin-bottom: 1.5rem; border: 1px solid var(--ink-border); }
+
+        /* ================= 独立复检交互条与抽屉 ================= */
+        .inspection-banner {
+            position: fixed; bottom: 0; left: 0; right: 0; background: var(--ink-surface);
+            border-top: 1px solid var(--ink-border); padding: 1rem 2rem; display: none;
+            justify-content: space-between; align-items: center; z-index: 50;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+        }
+        @media (max-width: 768px) {
+            .inspection-banner { padding: 1rem; flex-direction: column; gap: 1rem; align-items: stretch; }
+        }
+
+        dialog {
+            margin: 0; padding: 2rem; background: var(--ink-surface); color: var(--text-warm);
+            border: 1px solid var(--ink-border); border-radius: 8px 0 0 8px;
+            width: 100%; max-width: 480px; height: 100vh; position: fixed; right: 0; left: auto;
+            transform: translateX(100%); transition: transform var(--transition-speed);
+        }
+        dialog[open] { transform: translateX(0); }
+        dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+        .dialog-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 1rem; }
+
+        .inspection-card { border: 1px solid var(--ink-border); background: var(--ink-base); padding: 1.5rem; border-radius: 6px; margin-bottom: 1.5rem; }
+        .inspection-row { display: flex; justify-content: space-between; margin-bottom: 0.75rem; font-size: 0.9rem; }
+        .inspection-loader { display: none; margin: 1rem 0; font-size: 0.85rem; color: var(--amber); }
+
+        /* ================= 全局通知 ================= */
+        #toast {
+            position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--ink-surface); border: 1px solid var(--ink-border); padding: 1rem 1.5rem;
+            border-radius: 4px; opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 0.9rem; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .loader { display: none; width: 100%; height: 2px; background: var(--ink-border); position: fixed; top: 0; left: 0; overflow: hidden; z-index: 10000; }
+        .loader::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 30%; background: var(--text-warm); animation: loading 1s infinite ease-in-out; }
+        @keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+    
+/* ================= 移动端 390px 深度适配补丁 ================= */
+        @media (max-width: 768px) {
+            /* 1. 基础容器收缩防溢出 (消除 602px 横向滚动) */
+            html, body { overflow-x: hidden; width: 100%; }
+            .container {
+                padding: 1rem;
+                gap: 1.5rem;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+            }
+            main, aside { min-width: 0; width: 100%; }
+
+            /* 2. 顶部切换栏强制换行与自适应铺满 */
+            .top-bar { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .case-switcher { flex-wrap: wrap; width: 100%; }
+            .case-switcher button { flex: 1 1 calc(33.333% - 0.5rem); text-align: center; padding: 0.5rem; }
+
+            /* 3. 金额与指标安全换行 (收紧 Grid) */
+            .huge-amount { font-size: 2.5rem; word-break: break-all; margin-bottom: 1.25rem; }
+            .metrics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .metric-value { word-break: break-all; font-size: 1.15rem; }
+
+            /* 4. 管线 100% 收进 390，重置定宽 */
+            .pipeline { gap: 0; padding: 1.5rem 0.5rem; white-space: normal; }
+            .pl-step { min-width: 0; flex: 1; }
+            .pl-line { min-width: 0; flex: 1 1 10px; }
+            .pl-label { font-size: 0.7rem; text-align: center; line-height: 1.2; word-break: keep-all; margin-top: 0.25rem; }
+
+            /* 5. 长文本与 Hash 框防爆破 */
+            .intake-card, .mono-block, .quote-block {
+                word-wrap: break-word;
+                word-break: break-all;
+                white-space: pre-wrap;
+            }
+
+            /* 6. CTA 悬浮首屏底部 (提取 Aside 第一个面板的动作区) */
+            aside > div { position: static !important; padding: 1rem !important; border: none !important; background: transparent !important; margin-top: -1.5rem; }
+            aside > div > h2:first-child { display: none; } /* 移动端隐藏"门禁执行端"标题以节省高度 */
+            aside > div > div:nth-of-type(1) {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: var(--ink-surface);
+                padding: 1rem 1.25rem;
+                border-top: 1px solid var(--ink-border);
+                z-index: 40;
+                box-shadow: 0 -4px 16px rgba(0,0,0,0.6);
+                margin-bottom: 0 !important;
+            }
+            /* 为悬浮 CTA 留出页面底部滚动空间 */
+            body { padding-bottom: 120px; }
+
+            /* 7. 独立复检 Banner 避让 CTA (浮动在放行按钮上方) */
+            .inspection-banner {
+                bottom: 100px !important; /* 动态避让高度 */
+                box-shadow: 0 -8px 24px rgba(0,0,0,0.6);
+                border-top: 1px solid var(--amber);
+                border-bottom: 1px solid var(--ink-border);
+                padding: 1rem !important;
+                z-index: 50;
+            }
+            
+            /* 吐司通知进一步抬高避让 */
+            #toast { bottom: 110px !important; width: 90%; text-align: center; }
+
+            /* 8. 抽屉 Dialog 在 390px 下的全屏与内边距调整 */
+            dialog {
+                width: 100vw;
+                max-width: 100vw;
+                padding: 1.5rem 1rem;
+                border-radius: 0;
+                border-left: none;
+            }
+            .dialog-header { margin-bottom: 1.5rem; padding-bottom: 0.75rem; }
+        }
+@media (max-width: 768px) {
+    /* V3 逻辑匹配：复检横条通过 JS 注入 style="display: flex;" 来显示 */
+    
+    /* 1. 将复检横条沉底，作为唯一显著的底部 Fixed 动作条 */
+    body:has(#inspection-banner[style*="flex"]) .inspection-banner {
+        bottom: 0 !important;
+    }
+
+    /* 2. 原门禁 CTA 退回常规文档流（跟随在 aside 卡片内），可通过滚动触达 */
+    body:has(#inspection-banner[style*="flex"]) aside > div > div:nth-of-type(1) {
+        position: static !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-top: none !important;
+        padding: 0 !important;
+        margin-top: 1.5rem !important; /* 恢复与上文的自然间距 */
+    }
+
+    /* 3. 动态回调 Toast 的避让高度（只需避让一层横条） */
+    body:has(#inspection-banner[style*="flex"]) #toast {
+        bottom: 100px !important;
+    }
+}
+</style>
+</head>
+<body>
+    <div class="loader" id="loader"></div>
+    <div class="sim-banner">SIMULATION ENVIRONMENT // 仅供接口与状态机测试</div>
+
+    <div class="container">
+        <!-- 主信息区 -->
+        <main>
+            <div class="top-bar">
+                <div>
+                    <h1 style="font-size: 1.2rem; font-weight: 600; letter-spacing: 0.05em;">CHAINSHIFT</h1>
+                    <div class="meta-text" style="margin-top: 0.2rem;">AGENT PAY GATEKEEPER</div>
+                </div>
+                <div class="case-switcher" id="case-switcher-container"></div>
+            </div>
+
+            <header>
+                <div class="editorial-title" id="payout-label">本次拟定付款 (模拟指令)</div>
+                <div class="huge-amount" id="payout-amount">¥--</div>
+                
+                <div class="metrics-grid">
+                    <div>
+                        <div class="editorial-title">可送审尾款</div>
+                        <div class="metric-value text-teal" id="reviewable-amount">¥--</div>
+                    </div>
+                    <div>
+                        <div class="editorial-title">发票争议敞口</div>
+                        <div class="metric-value text-red" id="disputed-amount">¥--</div>
+                    </div>
+                    <div>
+                        <div class="editorial-title">未抵扣预付</div>
+                        <div class="metric-value text-amber" id="unapplied-amount">¥--</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="pipeline">
+                <div class="pl-step status-pass" id="pl-1"><div class="pl-dot"></div><div class="pl-label">来源入站</div></div>
+                <div class="pl-line" id="line-1"></div>
+                <div class="pl-step" id="pl-2"><div class="pl-dot"></div><div class="pl-label">Agent 诊断</div></div>
+                <div class="pl-line" id="line-2"></div>
+                <div class="pl-step" id="pl-3"><div class="pl-dot"></div><div class="pl-label">仓库签发</div></div>
+                <div class="pl-line" id="line-3"></div>
+                <div class="pl-step" id="pl-4"><div class="pl-dot"></div><div class="pl-label">付款门禁</div></div>
+            </div>
+
+            <section>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.5rem;">
+                    <h2 class="section-title">证据追踪与诊断</h2>
+                    <button class="btn-primary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;" id="action-extract">唤起 Agent</button>
+                </div>
+                <div id="intake-container"></div>
+                <div id="timing-container" class="meta-text" style="margin-top: 1rem; display: none;"></div>
+            </section>
+        </main>
+
+        <!-- 行动与时间线区 -->
+        <aside>
+            <div style="background: var(--ink-surface); border: 1px solid var(--ink-border); border-radius: 6px; padding: 1.5rem; position: sticky; top: 1.5rem;">
+                <h2 class="editorial-title" style="margin-bottom: 1.5rem;">门禁执行端</h2>
+                <div style="margin-bottom: 2.5rem;">
+                    <button class="btn-primary" style="width: 100%; font-size: 1.05rem;" id="action-release">执行模拟放行</button>
+                    <p class="meta-text" style="margin-top: 0.75rem;">执行时由 SQLite 事务强一致性核对当前凭证指纹与审批金额。触发 409 即落锁。</p>
+                </div>
+                <h3 class="editorial-title" style="border-top: 1px dashed var(--ink-border); padding-top: 1.5rem;">审计追踪 (TIMELINE)</h3>
+                <div class="timeline" id="timeline-container" style="margin-top: 1rem;"></div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 异常拦截触发的底部横条 -->
+    <div class="inspection-banner" id="inspection-banner">
+        <div>
+            <div style="font-weight: 500; font-size: 1.05rem; margin-bottom: 0.25rem;">[安全策略介入] 原货款已拦截</div>
+            <div class="meta-text" style="color: var(--text-warm);">系统检测到 409 失效。下一步：可订购独立复检服务以核实异常批次。</div>
+        </div>
+        <button class="btn-outline" id="btn-open-inspection">办理独立复检</button>
+    </div>
+
+    <!-- 独立复检抽屉 (局域状态机) -->
+    <dialog id="inspection-drawer" aria-labelledby="inspection-title">
+        <div class="dialog-header">
+            <h2 id="inspection-title" style="font-size: 1.1rem; font-weight: 500;">独立复检调度 (Simulation)</h2>
+            <button id="close-inspection" aria-label="关闭" style="color: var(--text-muted);">关闭 [X]</button>
+        </div>
+        
+        <div id="ins-quote-area" class="inspection-card" style="display: none;"></div>
+        <div id="ins-loader" class="inspection-loader">通信中，请稍候...</div>
+        <div id="ins-action-area"></div>
+    </dialog>
+
+    <!-- 原文证据抽屉 -->
+    <dialog id="evidence-drawer" aria-labelledby="drawer-title">
+        <div class="dialog-header">
+            <h2 id="drawer-title" style="font-size: 1.1rem; font-weight: 500;">模拟凭证原件核对</h2>
+            <button id="drawer-close" aria-label="关闭抽屉" style="color: var(--text-muted);">关闭 [X]</button>
+        </div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">原文定位 / 页码</div>
+        <div class="mono-block" id="drawer-locator"></div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">提取片段 (Quote)</div>
+        <div class="mono-block" id="drawer-quote" style="border-left: 2px solid var(--amber);"></div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">来源指纹 (SHA-256)</div>
+        <div class="mono-block" id="drawer-sha"></div>
+    </dialog>
+
+    <div id="toast"><span id="toast-msg"></span></div>
+
+    <script>
+        // ================= 安全 DOM 工具 =================
+        const el = (tag, options = {}, children = []) => {
+            const e = document.createElement(tag);
+            if (options.className) e.className = options.className;
+            if (options.text) e.textContent = options.text;
+            if (options.id) e.id = options.id;
+            if (options.style) Object.assign(e.style, options.style);
+            children.forEach(c => e.appendChild(c));
+            return e;
+        };
+
+        const formatMoney = (cents) => {
+            if (cents == null) return '¥--';
+            return (cents / 100).toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' });
+        };
+
+        const showToast = (msg, isError = false) => {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = (isError ? '[拦截/失败] ' : '[提示] ') + msg;
+            toast.className = 'show';
+            toast.style.borderLeft = `4px solid ${isError ? 'var(--red)' : 'var(--teal)'}`;
+            setTimeout(() => { toast.className = ''; }, 4000);
+        };
+
+        // ================= 核心领域状态 =================
+        const STATE = {
+            caseId: 'SIM-PO-9201',
+            revision: null,
+            isHistoryMode: false,
+            isFetching: false,
+            lastData: null
+        };
+
+        const INSPECTION_STATE = {
+            isFetching: false,
+            data: null // { quote, order }
+        };
+
+        // ================= API 层 (主应用) =================
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            STATE.isFetching = true;
+            document.getElementById('loader').style.display = 'block';
+            renderControls(); 
+            try {
+                const opts = { method, headers: { 'Content-Type': 'application/json' } };
+                if (body) opts.body = JSON.stringify(body);
+                const res = await fetch(`/api/cases/${STATE.caseId}${endpoint}`, opts);
+                const data = await res.json();
+                if (!res.ok) throw { status: res.status, data };
+                return data;
+            } catch (err) {
+                if (err.data && err.data.code) {
+                    showToast(`[${err.status}] ${err.data.message}`, true);
+                    if (err.data.case) return err.data.case; 
+                } else {
+                    showToast('主干 API 未就绪或网络异常', true);
+                }
+                throw err;
+            } finally {
+                STATE.isFetching = false;
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        // ================= 主应用动作 =================
+        const actionLoad = async (id, rev = null) => {
+            STATE.caseId = id;
+            STATE.isHistoryMode = (rev !== null);
+            try {
+                const url = rev !== null ? `?revision=${rev}` : '';
+                const data = await apiCall(url);
+                renderView(data);
+            } catch (e) { renderControls(); }
+        };
+
+        document.getElementById('action-extract').addEventListener('click', async () => {
+            try {
+                const data = await apiCall('/demo/extract', 'POST', {});
+                showToast('Agent 诊断完成');
+                renderView(data);
+            } catch(e) { renderControls(); }
+        });
+
+        document.getElementById('action-release').addEventListener('click', async () => {
+            try {
+                const data = await apiCall('/demo/release', 'POST', {});
+                if(data.payout?.status === 'mock_released') showToast('门禁放行：模拟指令通过');
+                renderView(data);
+            } catch(e) { renderControls(); }
+        });
+
+        const actionIssue = async (candidateId) => {
+            try {
+                const data = await apiCall('/demo/issue', 'POST', { candidate_id: candidateId });
+                showToast('已完成签名与入账重算');
+                renderView(data);
+            } catch(e) { renderControls(); }
+        };
+
+        // 原文抽屉
+        const evDrawer = document.getElementById('evidence-drawer');
+        document.getElementById('drawer-close').addEventListener('click', () => evDrawer.close());
+        const openEvDrawer = (locator, quote, sha) => {
+            document.getElementById('drawer-locator').textContent = locator || '全局文本';
+            document.getElementById('drawer-quote').textContent = quote || '无引言';
+            document.getElementById('drawer-sha').textContent = sha || '未知指纹';
+            evDrawer.showModal();
+        };
+
+        // ================= 视图渲染 (主应用) =================
+        function renderView(data) {
+            if (!data) return;
+            STATE.lastData = data;
+            STATE.revision = data.revision;
+
+            // 1. 顶部切换器
+            const swContainer = document.getElementById('case-switcher-container');
+            swContainer.innerHTML = ''; 
+            
+            const btn9201 = el('button', { className: STATE.caseId === 'SIM-PO-9201' ? 'active' : '', text: '正案: 700万' });
+            btn9201.addEventListener('click', () => actionLoad('SIM-PO-9201'));
+            const btn9202 = el('button', { className: STATE.caseId === 'SIM-PO-9202' ? 'active' : '', text: '异常案: 冲正拦截' });
+            btn9202.addEventListener('click', () => actionLoad('SIM-PO-9202'));
+            const btnRev = el('button', { 
+                text: `v${data.revision} ${data.is_current ? '(Current)' : '(History)'}`,
+                style: { border: 'none', color: data.is_current ? 'var(--teal)' : 'var(--amber)' }
+            });
+            btnRev.addEventListener('click', () => actionLoad(STATE.caseId, (STATE.isHistoryMode || data.revision <= 1) ? null : data.revision - 1));
+
+            swContainer.append(btn9201, btn9202, btnRev);
+
+            // 2. 资金面板
+            const amtEl = document.getElementById('payout-amount');
+            const lblEl = document.getElementById('payout-label');
+            amtEl.textContent = formatMoney(data.payout.amount_minor);
+            
+            if (data.payout.status === 'mock_released') {
+                amtEl.style.color = 'var(--teal)'; lblEl.textContent = '已放行模拟金额';
+            } else if (data.payout.status === 'blocked') {
+                amtEl.style.color = 'var(--red)'; lblEl.textContent = '被门禁拦截指令 (旧审批失效)';
+            } else {
+                amtEl.style.color = 'var(--text-warm)'; lblEl.textContent = '本次拟定付款 (模拟指令)';
+            }
+
+            document.getElementById('reviewable-amount').textContent = formatMoney(data.decision.reviewable_minor);
+            document.getElementById('disputed-amount').textContent = formatMoney(data.decision.disputed_minor);
+            document.getElementById('unapplied-amount').textContent = formatMoney(data.decision.unapplied_prepayment_minor);
+
+            // 3. Intake
+            const intakeContainer = document.getElementById('intake-container');
+            intakeContainer.innerHTML = '';
+            if (!data.intake || data.intake.length === 0) {
+                intakeContainer.appendChild(el('div', { text: '系统无异议。门禁当前依据既有事实畅通。', className: 'meta-text', style: {fontStyle: 'italic'} }));
+            } else {
+                data.intake.forEach(item => {
+                    const isDraft = item.status === 'draft';
+                    const isReview = item.status === 'needs_review';
+                    let statusLabel = '已签名入账'; let statusClass = 'text-teal';
+                    if (isDraft) { statusLabel = 'Agent 草稿'; statusClass = 'text-amber'; }
+                    if (isReview) { statusLabel = '待人工补证'; statusClass = 'text-red'; }
+
+                    const headerRow = el('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }});
+                    const locDiv = el('div', { className: 'meta-text', text: '引用: ' + (item.locator || '文档') + ' ' });
+                    const viewLink = el('button', { text: '[查看原件摘要]', style: { color: 'var(--teal)', fontSize: '0.8rem', textDecoration: 'underline' }});
+                    viewLink.addEventListener('click', () => openEvDrawer(item.locator, item.quote, item.source_sha256));
+                    locDiv.appendChild(viewLink);
+                    headerRow.append(locDiv, el('span', { className: `tag ${statusClass}`, text: statusLabel }));
+
+                    const card = el('div', { className: 'intake-card' }, [headerRow, el('div', { className: 'quote-block', text: `"${item.quote || '未提取文本'}"` })]);
+                    if (item.conflict_reason) {
+                        card.appendChild(el('div', { text: `[冲突] 诊断结论: ${item.conflict_reason}`, className: 'meta-text', style: { color: 'var(--red)', marginBottom: '1rem' } }));
+                    }
+
+                    if (isDraft && data.is_current) {
+                        const actionRow = el('div', { style: { borderTop: '1px dashed var(--ink-border)', paddingTop: '1rem', textAlign: 'right' }});
+                        actionRow.appendChild(el('span', { text: '需授权以修改财务事实', className: 'meta-text', style: { marginRight: '1rem' }}));
+                        const signBtn = el('button', { className: 'btn-danger', text: '确认原件并签发' });
+                        signBtn.disabled = STATE.isFetching;
+                        signBtn.addEventListener('click', () => actionIssue(item.candidate_id));
+                        actionRow.appendChild(signBtn);
+                        card.appendChild(actionRow);
+                    }
+                    intakeContainer.appendChild(card);
+                });
+            }
+
+            // 4. Timeline
+            const tlContainer = document.getElementById('timeline-container');
+            tlContainer.innerHTML = '';
+            let hasStaleApproval = false;
+            
+            if (!data.timeline || data.timeline.length === 0) {
+                tlContainer.appendChild(el('div', { text: '无追溯记录', className: 'meta-text' }));
+            } else {
+                [...data.timeline].reverse().forEach(ev => {
+                    if (ev.reason_code === 'STALE_APPROVAL') hasStaleApproval = true;
+                    
+                    const itemDiv = el('div', { className: 'timeline-item' });
+                    itemDiv.appendChild(el('div', { className: 'timeline-time', text: `${new Date(ev.observed_at).toLocaleString()} (v${ev.revision})` }));
+                    const descDiv = el('div', { className: 'timeline-desc' });
+                    descDiv.appendChild(el('span', { text: ev.issuer, style: { color: 'var(--teal)' }}));
+                    descDiv.appendChild(document.createTextNode(' 触发动作: '));
+                    descDiv.appendChild(el('span', { text: ev.kind, style: { borderBottom: '1px dashed var(--text-muted)' }}));
+                    
+                    if (ev.reason_code) {
+                        descDiv.appendChild(el('div', { text: `[附言] ${ev.reason_code}`, className: 'meta-text', style: { marginTop: '0.2rem' }}));
+                    }
+                    itemDiv.appendChild(descDiv);
+                    tlContainer.appendChild(itemDiv);
+                });
+            }
+
+            // 5. 管线与按钮控制
+            updatePipelineViz(data);
+            renderControls();
+
+            // 6. 独立复检逻辑 (沙盒)
+            const banner = document.getElementById('inspection-banner');
+            if (!STATE.isHistoryMode && hasStaleApproval) {
+                banner.style.display = 'flex';
+                // 静默拉取基础报价单
+                if (!INSPECTION_STATE.data) loadInspectionBase();
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function renderControls() {
+            const data = STATE.lastData;
+            const btnExtract = document.getElementById('action-extract');
+            const btnRelease = document.getElementById('action-release');
+            
+            btnExtract.style.display = 'none';
+            btnRelease.disabled = true;
+
+            if (STATE.isFetching || !data) return;
+
+            const hasDraftOrSigned = data.intake && data.intake.some(i => ['draft', 'signed', 'needs_review'].includes(i.status));
+            if (data.is_current && !hasDraftOrSigned) {
+                btnExtract.style.display = 'block';
+                btnExtract.disabled = false;
+            }
+
+            if (!data.is_current) {
+                btnRelease.textContent = '历史视图不可操作';
+                btnRelease.className = 'btn-primary';
+            } else {
+                if (data.payout.status === 'mock_released') {
+                    btnRelease.textContent = '模拟放行完成';
+                    btnRelease.className = 'btn-primary';
+                    btnRelease.disabled = true;
+                } else if (data.payout.status === 'blocked') {
+                    btnRelease.textContent = '门禁已落锁 (尝试重放以观测 409)';
+                    btnRelease.className = 'btn-danger';
+                    btnRelease.disabled = false; 
+                } else {
+                    btnRelease.textContent = '执行模拟放行';
+                    btnRelease.className = 'btn-primary';
+                    btnRelease.disabled = false;
+                }
+            }
+        }
+
+        function updatePipelineViz(data) {
+            const hasDraft = data.intake && data.intake.some(i => i.status === 'draft');
+            const hasSigned = data.intake && data.intake.some(i => i.status === 'signed');
+            const isBlocked = data.payout && data.payout.status === 'blocked';
+            const isReleased = data.payout && data.payout.status === 'mock_released';
+
+            const setStep = (id, status) => { document.getElementById(id).className = `pl-step ${status}`; };
+            const setLine = (id, cls) => { document.getElementById(id).className = `pl-line ${cls}`; };
+
+            setStep('pl-2', ''); setStep('pl-3', ''); setStep('pl-4', '');
+            setLine('line-1', ''); setLine('line-2', ''); setLine('line-3', '');
+
+            if (hasDraft || hasSigned) { setStep('pl-2', 'status-warn'); setLine('line-1', 'line-active'); }
+            if (hasSigned) { setStep('pl-2', 'status-pass'); setStep('pl-3', 'status-pass'); setLine('line-2', 'line-active'); }
+            if (isBlocked) { setStep('pl-4', 'status-block'); setLine('line-3', 'line-block'); } 
+            else if (isReleased) { setStep('pl-4', 'status-pass'); setLine('line-3', 'line-active'); } 
+            else { if (hasSigned) { setStep('pl-4', 'status-warn'); setLine('line-3', 'line-active'); } }
+        }
+
+        // ================= 独立复检 API 与逻辑 (局域隔离) =================
+        async function apiInspection(endpoint, method = 'GET', body = null) {
+            INSPECTION_STATE.isFetching = true;
+            document.getElementById('ins-loader').style.display = 'block';
+            renderInspectionUI(); 
+            
+            try {
+                const opts = { method, headers: { 'Content-Type': 'application/json' } };
+                if (body) opts.body = JSON.stringify(body);
+                const res = await fetch(`/api/cases/${STATE.caseId}/inspection${endpoint}`, opts);
+                const data = await res.json();
+                if (!res.ok) throw { status: res.status, data };
+                return data;
+            } catch (err) {
+                if (err.data && err.data.code) {
+                    showToast(`[复检台拒绝] ${err.data.message}`, true);
+                } else {
+                    showToast('复检调度网络异常', true);
+                }
+                throw err;
+            } finally {
+                INSPECTION_STATE.isFetching = false;
+                document.getElementById('ins-loader').style.display = 'none';
+            }
+        }
+
+        async function loadInspectionBase() {
+            try {
+                INSPECTION_STATE.data = await apiInspection('');
+                renderInspectionUI();
+            } catch(e) {}
+        }
+
+        const insDrawer = document.getElementById('inspection-drawer');
+        document.getElementById('btn-open-inspection').addEventListener('click', () => insDrawer.showModal());
+        document.getElementById('close-inspection').addEventListener('click', () => insDrawer.close());
+
+        async function doInsAuth() {
+            if(!INSPECTION_STATE.data?.quote) return;
+            try {
+                const quote = INSPECTION_STATE.data.quote;
+                INSPECTION_STATE.data = await apiInspection('/authorize', 'POST', { 
+                    quote_id: quote.quote_id, amount_minor: quote.amount_minor 
+                });
+                renderInspectionUI();
+            } catch(e) {}
+        }
+
+        async function doInsExecute() {
+            try {
+                INSPECTION_STATE.data = await apiInspection('/execute', 'POST', {});
+                renderInspectionUI();
+            } catch(e) {}
+        }
+
+        async function doInsReconcile() {
+            try {
+                INSPECTION_STATE.data = await apiInspection('/reconcile', 'POST', {});
+                renderInspectionUI();
+            } catch(e) {}
+        }
+
+        async function doInsRefund(amountMinor, tag) {
+            try {
+                const reqId = `REF-${tag}-${Date.now().toString(36).toUpperCase()}`;
+                INSPECTION_STATE.data = await apiInspection('/refund', 'POST', {
+                    request_id: reqId, amount_minor: amountMinor
+                });
+                showToast(`退款已完成 (${formatMoney(amountMinor)})`);
+                renderInspectionUI();
+            } catch(e) {}
+        }
+
+        async function loadSandboxBadge(container) {
+            try {
+                const res = await fetch('/api/payments/alipay/sandbox-status');
+                if (!res.ok) return;
+                const sb = await res.json();
+                const badge = el('div', {
+                    className: 'meta-text',
+                    style: { marginTop: '0.75rem', padding: '0.5rem 0.75rem', borderRadius: '6px', background: 'rgba(15,23,42,0.04)', fontSize: '0.78rem' },
+                    text: `Alipay RSA2 SDK v${sb.alipay_sdk_version || '--'} · 模式: ${sb.mode === 'official_sandbox_ready' ? '官方沙盒' : '本地契约模拟'} · 协议: alipay.trade.agent.delegation.pay / query / refund`
+                });
+                container.appendChild(badge);
+            } catch(_) {}
+        }
+
+        function renderInspectionUI() {
+            const data = INSPECTION_STATE.data;
+            if (!data) return;
+
+            // 1. 渲染固定的报价卡片
+            const qArea = document.getElementById('ins-quote-area');
+            qArea.style.display = 'block';
+            qArea.innerHTML = '';
+            
+            const qRow = (lbl, val) => {
+                const r = el('div', { className: 'inspection-row' });
+                r.append(el('span', { text: lbl, className: 'meta-text' }), el('span', { text: val }));
+                return r;
+            };
+            
+            if (data.quote) {
+                qArea.append(
+                    qRow('服务', data.quote.service),
+                    qRow('核查批次', data.quote.batch),
+                    qRow('服务商', data.quote.merchant_id)
+                );
+            }
+
+            // 2. 渲染动作区域 (状态机)
+            const actArea = document.getElementById('ins-action-area');
+            actArea.innerHTML = '';
+
+            const isFetching = INSPECTION_STATE.isFetching;
+            const order = data.order;
+            const quote = data.quote;
+
+            if (!order) {
+                // State 1: Need Authorization
+                const txt = el('div', { text: '资金挂起时应避免连环锁死，请授权使用备用金单独采购复检服务。', className: 'meta-text', style: { marginBottom: '1rem' }});
+                const btn = el('button', { className: 'btn-primary', text: `授权买方凭证 (原价 ${formatMoney(quote?.amount_minor)})`, style: { width: '100%' } });
+                btn.disabled = isFetching;
+                btn.addEventListener('click', doInsAuth);
+                actArea.append(txt, btn);
+            } 
+            else if (order.status === 'payment_unknown') {
+                // State 3: Hanging, avoid double pay
+                const box = el('div', { className: 'mono-block', style: { borderColor: 'var(--amber)' }});
+                box.append(el('div', { text: '模拟付款状态待查：使用原订单号核对结果。', style: { color: 'var(--amber)' } }));
+                
+                const btn = el('button', { className: 'btn-outline', text: '查单并交付 (Reconcile)', style: { width: '100%', marginTop: '1rem', borderColor: 'var(--amber)', color: 'var(--amber)' } });
+                btn.disabled = isFetching;
+                btn.addEventListener('click', doInsReconcile);
+                actArea.append(box, btn);
+            }
+            else if (order.status === 'delivered') {
+                // State 4: Done (supports partial & full refund with entitlement revocation)
+                const refunded = order.refunded_amount_minor || 0;
+                const paid = order.receipt?.amount_minor || quote?.amount_minor || 0;
+                const remaining = Math.max(0, paid - refunded);
+                const box = el('div', { className: 'inspection-card', style: { borderColor: 'var(--teal)', background: 'rgba(16,185,129,0.05)' }});
+                box.append(el('div', { text: refunded > 0 ? '✅ 模拟报告已交付（部分退款保留权益）' : '✅ 模拟报告已交付', style: { color: 'var(--teal)', fontWeight: '500', marginBottom: '1rem' } }));
+                box.append(qRow('模拟付款凭证', order.receipt?.receipt_id || '--'));
+                box.append(qRow('模拟付款金额', formatMoney(paid)));
+                if (refunded > 0) box.append(qRow('已退款金额', formatMoney(refunded)));
+                box.append(el('div', { style: { margin: '1rem 0', borderTop: '1px dashed var(--ink-border)' }}));
+                box.append(el('div', { text: `[模拟结论] ${order.report?.finding || '--'}`, style: { color: 'var(--text-warm)' } }));
+                if (remaining > 0) {
+                    const row = el('div', { style: { display: 'flex', gap: '0.5rem', marginTop: '1rem' } });
+                    const partialAmt = Math.min(30000, remaining);
+                    if (refunded === 0 && partialAmt < remaining) {
+                        const btnPartial = el('button', { className: 'btn-outline', text: `部分退款 (${formatMoney(partialAmt)})`, style: { flex: '1', fontSize: '0.82rem' } });
+                        btnPartial.disabled = isFetching;
+                        btnPartial.addEventListener('click', () => doInsRefund(partialAmt, 'PARTIAL'));
+                        row.appendChild(btnPartial);
+                    }
+                    const btnFull = el('button', { className: 'btn-outline', text: `全额退余款并撤销权益 (${formatMoney(remaining)})`, style: { flex: '1', fontSize: '0.82rem', borderColor: '#dc2626', color: '#dc2626' } });
+                    btnFull.disabled = isFetching;
+                    btnFull.addEventListener('click', () => doInsRefund(remaining, 'FULL'));
+                    row.appendChild(btnFull);
+                    box.appendChild(row);
+                }
+                actArea.append(box);
+            }
+            else if (order.status === 'refunded') {
+                const box = el('div', { className: 'inspection-card', style: { borderColor: '#dc2626', background: 'rgba(220,38,38,0.05)' }});
+                box.append(el('div', { text: '↩️ 复检订单已全额退款 · 下载权益已撤销', style: { color: '#dc2626', fontWeight: '600', marginBottom: '0.75rem' } }));
+                box.append(qRow('累计退款金额', formatMoney(order.refunded_amount_minor)));
+                box.append(qRow('退款流水数', `${(order.refunds || []).length} 笔（幂等对账完成）`));
+                actArea.append(box);
+            }
+            else {
+                // State 2: Authorized, Ready to execute
+                const txt = el('div', { text: '凭证已就绪，限定该商户 10 分钟内使用。', className: 'meta-text', style: { marginBottom: '1rem' }});
+                const btn = el('button', { className: 'btn-primary', text: `发起复检请求`, style: { width: '100%' } });
+                btn.disabled = isFetching;
+                btn.addEventListener('click', doInsExecute);
+                actArea.append(txt, btn);
+            }
+            loadSandboxBadge(actArea);
+        }
+
+        // 初始化加载
+        window.addEventListener('DOMContentLoaded', () => actionLoad(STATE.caseId));
+    </script>
+</body>
+</html>

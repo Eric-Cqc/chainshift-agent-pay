@@ -1,0 +1,35 @@
+{
+  "capture_version": "1.0",
+  "case_id": "SIM-PO-9100",
+  "buyer_role": "buyer",
+  "demo_fixture": true,
+  "authorization": {
+    "oral_anonymized_notes": true,
+    "redacted_files": true,
+    "follow_up_contact": false
+  },
+  "baseline_at": "2026-11-24T09:00:00+08:00",
+  "decision_cutoff_at": "2026-11-24T12:00:00+08:00",
+  "deadline_days": 5,
+  "initial_cost_cents": 10000,
+  "plants": {
+    "P": {
+      "original_quantity": 4,
+      "capacity": 8,
+      "moq": 2,
+      "lead_time_days": 2,
+      "unit_landed_cost_minor": 1200,
+      "currency": "CNY",
+      "known_commitment": "confirmed"
+    },
+    "Q": {
+      "original_quantity": 2,
+      "capacity": 8,
+      "moq": 1,
+      "lead_time_days": 3,
+      "unit_landed_cost_minor": 1300,
+      "currency": "CNY",
+      "known_commitment": "tentative"
+    }
+  }
+}

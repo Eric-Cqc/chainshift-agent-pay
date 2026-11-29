@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChainShift 资金门禁与调度 (角色协同联调)</title>
+    <style>
+        /* ================= 基础变量与重置 ================= */
+        :root {
+            --ink-base: #111214;
+            --ink-surface: #1A1B1E;
+            --ink-border: #2C2D31;
+            --text-warm: #F4EFE6;
+            --text-muted: #A19D94;
+            --teal: #10B981;    
+            --amber: #F59E0B;   
+            --red: #EF4444;
+            --blue: #3B82F6;
+            --font-sys: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --transition-speed: 0.3s;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            :root { --transition-speed: 0.01ms; }
+            * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--ink-base); color: var(--text-warm);
+            font-family: var(--font-sys); -webkit-font-smoothing: antialiased;
+            min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column;
+            padding-bottom: 80px; 
+        }
+
+        button { background: none; border: none; font: inherit; color: inherit; cursor: pointer; transition: all var(--transition-speed); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:focus-visible { outline: 2px solid var(--text-warm); outline-offset: 2px; }
+        input { background: none; border: none; font: inherit; color: inherit; outline: none; }
+
+        /* ================= 登录屏 (覆盖) ================= */
+        #login-screen {
+            position: fixed; inset: 0; background: var(--ink-base); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .login-box {
+            background: var(--ink-surface); padding: 3rem; border: 1px solid var(--ink-border);
+            border-radius: 8px; width: 100%; max-width: 400px; text-align: center;
+        }
+        .login-input {
+            width: 100%; padding: 0.75rem 0; margin: 2rem 0; border-bottom: 1px solid var(--ink-border);
+            font-family: var(--font-mono); font-size: 1.25rem; text-align: center; letter-spacing: 0.1em;
+            transition: border-color var(--transition-speed);
+        }
+        .login-input:focus { border-bottom-color: var(--teal); }
+
+        /* ================= 布局与模块 ================= */
+        .sim-banner { background-color: #245ab4; color: #FFF; text-align: center; padding: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; }
+
+        .container {
+            max-width: 1440px; margin: 0 auto; padding: 2rem;
+            display: grid; grid-template-columns: 1fr; gap: 3rem; flex: 1; display: none; /* 默认隐藏，等待会话 */
+        }
+        @media (min-width: 1024px) { .container { grid-template-columns: 3fr 2fr; } }
+        
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        
+        .case-switcher { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .case-switcher button { padding: 0.4rem 0.75rem; border: 1px solid var(--ink-border); border-radius: 4px; font-size: 0.85rem; color: var(--text-muted); }
+        .case-switcher button.active { border-color: var(--text-warm); color: var(--text-warm); }
+
+        .actor-tag { display: inline-block; padding: 0.2rem 0.5rem; background: var(--ink-surface); border: 1px solid var(--ink-border); border-radius: 4px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--teal); margin-top: 0.5rem; }
+
+        .editorial-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.5rem; }
+        header { border-bottom: 1px solid var(--ink-border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+        .huge-amount { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 2rem; }
+        
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.5rem; border-top: 1px dashed var(--ink-border); padding-top: 1.5rem; }
+        .metric-value { font-size: 1.25rem; font-weight: 500; margin-top: 0.25rem; }
+
+        /* ================= 状态管线 ================= */
+        .pipeline { display: flex; align-items: center; justify-content: space-between; margin: 3rem 0; padding: 1rem; background: var(--ink-surface); border-radius: 8px; border: 1px solid var(--ink-border); overflow-x: auto; white-space: nowrap; gap: 1rem; }
+        .pl-step { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; position: relative; z-index: 1; flex: 1; min-width: 80px; }
+        .pl-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--ink-base); border: 2px solid var(--ink-border); transition: all var(--transition-speed); }
+        .pl-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+        .pl-line { flex: 2; height: 2px; background: var(--ink-border); position: relative; min-width: 40px; margin-top: -1.5rem; transition: background var(--transition-speed); }
+        
+        .status-pass .pl-dot { border-color: var(--teal); background: var(--teal); }
+        .status-pass .pl-label { color: var(--teal); }
+        .status-warn .pl-dot { border-color: var(--amber); background: var(--amber); }
+        .status-warn .pl-label { color: var(--amber); }
+        .status-block .pl-dot { border-color: var(--red); background: var(--red); }
+        .status-block .pl-label { color: var(--red); }
+        .line-active { background: var(--teal); }
+        .line-block { background: var(--red); }
+
+        /* ================= 内容区 ================= */
+        .section-title { font-size: 1.1rem; font-weight: 500; margin-bottom: 1.5rem; border-left: 3px solid var(--text-warm); padding-left: 0.75rem; }
+        .intake-card { background: var(--ink-surface); padding: 1.25rem; border-radius: 6px; margin-bottom: 1rem; border: 1px solid var(--ink-border); }
+        .quote-block { border-left: 2px solid var(--amber); padding-left: 1rem; margin: 1rem 0; color: var(--text-muted); font-style: italic; line-height: 1.6; font-size: 0.95rem; }
+        
+        .timeline { border-left: 2px solid var(--ink-border); padding-left: 1.5rem; margin-left: 0.5rem; }
+        .timeline-item { position: relative; margin-bottom: 1.5rem; }
+        .timeline-item::before { content: ''; position: absolute; left: -1.85rem; top: 0.25rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-border); }
+        .timeline-time { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .timeline-desc { font-size: 0.95rem; line-height: 1.4; }
+
+        .btn-primary { background: var(--text-warm); color: var(--ink-base); padding: 0.75rem 1.5rem; border-radius: 4px; font-weight: 500; text-align: center; }
+        .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+        .btn-danger { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid var(--red); padding: 0.75rem 1.5rem; border-radius: 4px; text-align: center;}
+        .btn-danger:hover:not(:disabled) { background: var(--red); color: white; }
+        .btn-outline { border: 1px solid var(--ink-border); padding: 0.75rem 1.5rem; border-radius: 4px; }
+        .btn-outline:hover:not(:disabled) { border-color: var(--text-warm); }
+        
+        .tag { padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.75rem; text-transform: uppercase; border: 1px solid currentColor; }
+        .text-teal { color: var(--teal); } .text-amber { color: var(--amber); } .text-red { color: var(--red); }
+        .meta-text { font-size: 0.8rem; color: var(--text-muted); }
+        .mono-block { background: var(--ink-base); padding: 1rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-muted); word-break: break-all; margin-bottom: 1.5rem; border: 1px solid var(--ink-border); }
+
+        /* ================= 独立复检交互 ================= */
+        .inspection-banner { position: fixed; bottom: 0; left: 0; right: 0; background: var(--ink-surface); border-top: 1px solid var(--ink-border); padding: 1rem 2rem; display: none; justify-content: space-between; align-items: center; z-index: 50; box-shadow: 0 -4px 20px rgba(0,0,0,0.5); }
+        
+        dialog { margin: 0; padding: 2rem; background: var(--ink-surface); color: var(--text-warm); border: 1px solid var(--ink-border); border-radius: 8px 0 0 8px; width: 100%; max-width: 480px; height: 100vh; position: fixed; right: 0; left: auto; transform: translateX(100%); transition: transform var(--transition-speed); }
+        dialog[open] { transform: translateX(0); }
+        dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+        .dialog-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 1rem; }
+        .inspection-card { border: 1px solid var(--ink-border); background: var(--ink-base); padding: 1.5rem; border-radius: 6px; margin-bottom: 1.5rem; }
+        .inspection-row { display: flex; justify-content: space-between; margin-bottom: 0.75rem; font-size: 0.9rem; }
+        .inspection-loader { display: none; margin: 1rem 0; font-size: 0.85rem; color: var(--amber); }
+
+        /* ================= 全局通知 ================= */
+        #toast { position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--ink-surface); border: 1px solid var(--ink-border); padding: 1rem 1.5rem; border-radius: 4px; opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); font-size: 0.9rem; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .loader { display: none; width: 100%; height: 2px; background: var(--ink-border); position: fixed; top: 0; left: 0; overflow: hidden; z-index: 10000; }
+        .loader::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 30%; background: var(--text-warm); animation: loading 1s infinite ease-in-out; }
+        @keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+
+        /* ================= 移动端 390px 深度适配补丁 ================= */
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; width: 100%; }
+            .container { padding: 1rem; gap: 1.5rem; min-width: 0; display: flex; flex-direction: column; }
+            main, aside { min-width: 0; width: 100%; }
+            .top-bar { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .case-switcher { flex-wrap: wrap; width: 100%; }
+            .case-switcher button { flex: 1 1 calc(33.333% - 0.5rem); text-align: center; padding: 0.5rem; }
+            .huge-amount { font-size: 2.5rem; word-break: break-all; margin-bottom: 1.25rem; }
+            .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+            .metric-value { word-break: break-all; font-size: 1.15rem; }
+            .pipeline { gap: 0; padding: 1.5rem 0.5rem; white-space: normal; }
+            .pl-step { min-width: 0; flex: 1; }
+            .pl-line { min-width: 0; flex: 1 1 10px; }
+            .pl-label { font-size: 0.7rem; text-align: center; line-height: 1.2; word-break: keep-all; margin-top: 0.25rem; }
+            .intake-card, .mono-block, .quote-block { word-wrap: break-word; word-break: break-all; white-space: pre-wrap; }
+            
+            aside > div { position: static !important; padding: 1rem !important; border: none !important; background: transparent !important; margin-top: -1.5rem; }
+            aside > div > h2:first-child { display: none; }
+            aside > div > div:nth-of-type(1) { position: fixed; bottom: 0; left: 0; right: 0; background: var(--ink-surface); padding: 1rem 1.25rem; border-top: 1px solid var(--ink-border); z-index: 40; box-shadow: 0 -4px 16px rgba(0,0,0,0.6); margin-bottom: 0 !important; }
+            body { padding-bottom: 120px; }
+            
+            .inspection-banner { flex-direction: column; gap: 1rem; align-items: stretch; padding: 1rem !important; bottom: 100px !important; box-shadow: 0 -8px 24px rgba(0,0,0,0.6); border-top: 1px solid var(--amber); border-bottom: 1px solid var(--ink-border); z-index: 50; }
+            
+            /* 动态避让逻辑 */
+            body:has(#inspection-banner[style*="flex"]) .inspection-banner { bottom: 0 !important; }
+            body:has(#inspection-banner[style*="flex"]) aside > div > div:nth-of-type(1) { position: static !important; background: transparent !important; box-shadow: none !important; border-top: none !important; padding: 0 !important; margin-top: 1.5rem !important; }
+            body:has(#inspection-banner[style*="flex"]) #toast { bottom: 100px !important; }
+            
+            dialog { width: 100vw; max-width: 100vw; padding: 1.5rem 1rem; border-radius: 0; border-left: none; }
+            .dialog-header { margin-bottom: 1.5rem; padding-bottom: 0.75rem; }
+        }
+    
+.evidence-dialog {
+  box-sizing: border-box;
+  max-width: 100vw;
+  overflow-x: hidden;
+  background: var(--ink-base);
+}
+.evidence-dialog .dialog-header {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-warm);
+  border-bottom: 1px solid var(--ink-border);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+.evidence-dialog > div:not(.dialog-header):not(.btn-outline) > div > div {
+  border: 1px solid var(--ink-border) !important;
+  background: var(--ink-surface);
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+.evidence-dialog .meta-text {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+.evidence-dialog a[href] {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--text-muted);
+  transition: all 0.2s ease;
+  overflow-wrap: anywhere;
+}
+.evidence-dialog a[href]:hover,
+.evidence-dialog a[href]:focus-visible {
+  color: var(--text-warm);
+  text-decoration-color: var(--teal);
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.evidence-dialog input[type="file"],
+.evidence-dialog select {
+  background: var(--ink-surface);
+  color: var(--text-warm);
+  border: 1px solid var(--ink-border);
+  padding: 0.5rem;
+  border-radius: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.evidence-dialog input[type="file"]::file-selector-button {
+  background: var(--ink-base);
+  color: var(--teal);
+  border: 1px solid var(--ink-border);
+  padding: 0.3rem 0.6rem;
+  margin-right: 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.evidence-dialog .submit-btn {
+  background: var(--teal);
+  color: var(--ink-base);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.evidence-dialog .btn-outline {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--ink-border);
+  width: 100%;
+  padding: 0.6rem;
+  margin-top: 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .evidence-dialog a[href] { transition: none; }
+}
+
+.evidence-dialog {
+  max-width: min(100vw, 480px) !important;
+}
+.evidence-dialog > .btn-outline {
+  width: calc(100% - 20px) !important;
+}
+.evidence-dialog a[href]:focus-visible {
+  outline-offset: -2px !important;
+}
+</style>
+</head>
+<body>
+    <div class="loader" id="loader"></div>
+    
+    <!-- 登录拦截屏 -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1 style="font-size: 1.5rem; font-weight: 500; letter-spacing: 0.1em; margin-bottom: 0.5rem;">CHAINSHIFT</h1>
+            <div class="meta-text" style="margin-bottom: 2rem;">双组织联调沙盒</div>
+            <form id="form-login">
+                <input type="text" id="login-code" class="login-input" placeholder="输入临时操作码" autocomplete="off" required>
+                <button type="submit" class="btn-primary" style="width: 100%;" id="btn-login">连接会话</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 主控台 -->
+    <div id="main-app" style="display: none; flex-direction: column; min-height: 100vh;">
+        <div class="sim-banner">协同与权限沙盒 (STRICT RBAC MODE)</div>
+
+        <div class="container" id="app-container">
+            <main>
+                <div class="top-bar">
+                    <div>
+                        <h1 style="font-size: 1.2rem; font-weight: 600; letter-spacing: 0.05em;">CHAINSHIFT</h1>
+                        <div class="actor-tag" id="actor-info">--</div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                        <div class="case-switcher" id="case-switcher-container"></div>
+                        <button class="btn-outline" style="padding: 0.4rem 0.75rem; font-size: 0.85rem;" id="btn-logout">断开会话</button>
+                    </div>
+                </div>
+
+                <header>
+                    <div class="editorial-title" id="payout-label">本次拟定付款</div>
+                    <div class="huge-amount" id="payout-amount">¥--</div>
+                    <div class="metrics-grid">
+                        <div><div class="editorial-title">可送审尾款</div><div class="metric-value text-teal" id="reviewable-amount">¥--</div></div>
+                        <div><div class="editorial-title">发票争议敞口</div><div class="metric-value text-red" id="disputed-amount">¥--</div></div>
+                        <div><div class="editorial-title">未抵扣预付</div><div class="metric-value text-amber" id="unapplied-amount">¥--</div></div>
+                    </div>
+                </header>
+
+                <div class="pipeline">
+                    <div class="pl-step status-pass" id="pl-1"><div class="pl-dot"></div><div class="pl-label">来源入站</div></div>
+                    <div class="pl-line" id="line-1"></div>
+                    <div class="pl-step" id="pl-2"><div class="pl-dot"></div><div class="pl-label">Agent 诊断</div></div>
+                    <div class="pl-line" id="line-2"></div>
+                    <div class="pl-step" id="pl-3"><div class="pl-dot"></div><div class="pl-label">仓库签发</div></div>
+                    <div class="pl-line" id="line-3"></div>
+                    <div class="pl-step" id="pl-4"><div class="pl-dot"></div><div class="pl-label">门禁/出款</div></div>
+                </div>
+
+                <section>
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.5rem;">
+                        <h2 class="section-title">证据追踪与诊断</h2>
+                        <button class="btn-primary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; display: none;" id="action-extract">唤起 Agent</button>
+                    </div>
+                    <div id="intake-container"></div>
+                </section>
+            </main>
+
+            <aside>
+                <div style="background: var(--ink-surface); border: 1px solid var(--ink-border); border-radius: 6px; padding: 1.5rem; position: sticky; top: 1.5rem;">
+                    <h2 class="editorial-title" style="margin-bottom: 1.5rem;">账务操作端</h2>
+                    <div id="finance-action-area" style="margin-bottom: 2.5rem;">
+                        <!-- 动态注入 approve 或 release 按钮 -->
+                        <div class="meta-text" style="font-style: italic;">当前角色无财务执行权限或无需操作。</div>
+                    </div>
+                    <h3 class="editorial-title" style="border-top: 1px dashed var(--ink-border); padding-top: 1.5rem;">审计追踪 (TIMELINE)</h3>
+                    <div class="timeline" id="timeline-container" style="margin-top: 1rem;"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- 独立复检横条 -->
+    <div class="inspection-banner" id="inspection-banner">
+        <div>
+            <div style="font-weight: 500; font-size: 1.05rem; margin-bottom: 0.25rem;">独立复检调度台</div>
+            <div class="meta-text" style="color: var(--text-warm);">门禁拦截或跨组织审计要求介入。</div>
+        </div>
+        <button class="btn-outline" id="btn-open-inspection">打开面板</button>
+    </div>
+
+    <!-- 复检抽屉 -->
+    <dialog id="inspection-drawer" aria-labelledby="inspection-title">
+        <div class="dialog-header">
+            <h2 id="inspection-title" style="font-size: 1.1rem; font-weight: 500;">复检作业 (RBAC)</h2>
+            <button id="close-inspection" aria-label="关闭" style="color: var(--text-muted);">关闭 [X]</button>
+        </div>
+        <div id="ins-quote-area" class="inspection-card" style="display: none;"></div>
+        <div id="ins-loader" class="inspection-loader">安全通信中...</div>
+        <div id="ins-action-area"></div>
+    </dialog>
+
+    <!-- 原文证据抽屉 -->
+    <dialog id="evidence-drawer" aria-labelledby="drawer-title">
+        <div class="dialog-header">
+            <h2 id="drawer-title" style="font-size: 1.1rem; font-weight: 500;">凭证原件核对</h2>
+            <button id="drawer-close" aria-label="关闭抽屉" style="color: var(--text-muted);">关闭 [X]</button>
+        </div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">原文定位 / 页码</div>
+        <div class="mono-block" id="drawer-locator"></div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">提取片段 (Quote)</div>
+        <div class="mono-block" id="drawer-quote" style="border-left: 2px solid var(--amber);"></div>
+        <div class="meta-text" style="margin-bottom: 0.5rem;">来源指纹 (SHA-256)</div>
+        <div class="mono-block" id="drawer-sha"></div>
+    </dialog>
+
+    <div id="toast"><span id="toast-msg"></span></div>
+
+    <script>
+        // ================= 安全 DOM 工具 =================
+        const el = (tag, options = {}, children = []) => {
+            const e = document.createElement(tag);
+            if (options.className) e.className = options.className;
+            if (options.text) e.textContent = options.text;
+            if (options.id) e.id = options.id;
+            if (options.style) Object.assign(e.style, options.style);
+            children.forEach(c => e.appendChild(c));
+            return e;
+        };
+
+        const formatMoney = (cents) => cents == null ? '¥--' : (cents / 100).toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' });
+
+        const showToast = (msg, type = 'info') => {
+            const toast = document.getElementById('toast');
+            let prefix = '[提示] ';
+            if (type === 'error') prefix = '[错误] ';
+            if (type === 'warn') prefix = '[警告] ';
+            if (type === 'success') prefix = '[成功] ';
+            
+            document.getElementById('toast-msg').textContent = prefix + msg;
+            toast.className = 'show';
+            toast.style.borderLeft = `4px solid ${type === 'error' || type === 'warn' ? 'var(--red)' : 'var(--teal)'}`;
+            setTimeout(() => { toast.className = ''; }, 4000);
+        };
+
+        // ================= 核心领域状态 =================
+        const SESSION = { actor: null, cases: [] };
+        const STATE = { caseId: null, data: null, isFetching: false, isHistoryMode: false };
+        const INSPECTION = { isFetching: false, data: null };
+
+        // ================= 通信基类 =================
+        async function fetchApi(path, method = 'GET', body = null) {
+            document.getElementById('loader').style.display = 'block';
+            try {
+                const opts = { method, headers: { 'Content-Type': 'application/json' } };
+                if (body) opts.body = JSON.stringify(body);
+                const res = await fetch(path, opts);
+                const data = await res.json().catch(() => ({}));
+                
+                if (res.status === 401) {
+                    handleLogoutLocal();
+                    if(path !== '/api/session' || method !== 'GET') showToast('会话过期或未授权，请重新登录', 'error');
+                    throw { status: 401 };
+                }
+                if (res.status === 403) throw { status: 403, message: '当前角色无权执行此操作' };
+                if (res.status === 409) throw { status: 409, message: data.message || '凭证发生冲突或审批失效' };
+                if (!res.ok) throw { status: res.status, message: data.message || '系统异常', data };
+                
+                return data;
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        // ================= 会话与生命周期 =================
+        async function initSession() {
+            try {
+                const data = await fetchApi('/api/session', 'GET');
+                if (data.actor) bindSession(data);
+            } catch(e) { /* 401 triggers local logout inherently */ }
+        }
+
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            try {
+                const code = document.getElementById('login-code').value.trim();
+                const data = await fetchApi('/api/session', 'POST', { code });
+                showToast(`已连接身份: ${data.actor.role}`, 'success');
+                bindSession(data);
+            } catch (err) {
+                if(err.status !== 401) showToast(err.message || '登录失败', 'error');
+            } finally {
+                btn.disabled = false;
+                document.getElementById('login-code').value = '';
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            try { await fetchApi('/api/session', 'DELETE'); } catch(e){}
+            handleLogoutLocal();
+            showToast('已断开沙盒连接', 'success');
+        });
+
+        function bindSession(data) {
+            SESSION.actor = data.actor;
+            SESSION.cases = data.cases || [];
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'flex';
+            document.getElementById('app-container').style.display = 'grid';
+            
+            document.getElementById('actor-info').textContent = `${SESSION.actor.organization} / ${SESSION.actor.role}`;
+            
+            if (SESSION.cases.length > 0) {
+                loadCase(SESSION.cases[0]);
+            } else {
+                showToast('当前沙盒无可用案件', 'warn');
+            }
+        }
+
+        function handleLogoutLocal() {
+            SESSION.actor = null; SESSION.cases = [];
+            STATE.caseId = null; STATE.data = null;
+            document.getElementById('main-app').style.display = 'none';
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        }
+
+        // ================= 案件核心业务 =================
+        async function loadCase(id, rev = null) {
+            STATE.caseId = id;
+            STATE.isHistoryMode = (rev !== null);
+            STATE.isFetching = true; renderActionControls();
+            try {
+                const url = `/api/cases/${id}${rev !== null ? `?revision=${rev}` : ''}`;
+                STATE.data = await fetchApi(url);
+                renderCaseView();
+            } catch (e) {
+                if(e.message) showToast(e.message, 'error');
+            } finally {
+                STATE.isFetching = false; renderActionControls();
+            }
+        }
+
+        const handleCaseAction = async (endpoint, payload = {}) => {
+            STATE.isFetching = true; renderActionControls();
+            try {
+                STATE.data = await fetchApi(`/api/cases/${STATE.caseId}${endpoint}`, 'POST', payload);
+                showToast('指令执行成功', 'success');
+                renderCaseView();
+            } catch(e) {
+                if(e.status === 409) showToast(`拦截(409): ${e.message}`, 'warn');
+                else if(e.message) showToast(e.message, 'error');
+                if(e.data?.case) { STATE.data = e.data.case; renderCaseView(); } // 409 仍可能返回最新 case
+            } finally {
+                STATE.isFetching = false; renderActionControls();
+            }
+        };
+
+        // 按钮绑定 (提取由渲染器动态绑定，门禁按钮静态绑定代理)
+        document.getElementById('action-extract').addEventListener('click', () => handleCaseAction('/demo/extract'));
+
+        function actApprove() {
+            if(!STATE.data) return;
+            handleCaseAction('/demo/approve', {
+                revision: STATE.data.revision,
+                evidence_fingerprint: STATE.data.evidence_fingerprint,
+                attestations_fingerprint: STATE.data.attestations_fingerprint,
+                amount_minor: STATE.data.decision.reviewable_minor
+            });
+        }
+        function actRelease() { handleCaseAction('/demo/release'); }
+
+        // ================= 视图渲染 =================
+        function renderCaseView() {
+            const data = STATE.data; if (!data) return;
+
+            // 1. Switcher
+            const sw = document.getElementById('case-switcher-container');
+            sw.innerHTML = '';
+            SESSION.cases.forEach(c => {
+                const b = el('button', { className: STATE.caseId === c ? 'active' : '', text: `案件: ${c}` });
+                b.addEventListener('click', () => loadCase(c));
+                sw.appendChild(b);
+            });
+            const bRev = el('button', { text: `v${data.revision} ${data.is_current ? '(Current)' : '(History)'}`, style: { border: 'none', color: data.is_current ? 'var(--teal)' : 'var(--amber)' } });
+            bRev.addEventListener('click', () => loadCase(STATE.caseId, (STATE.isHistoryMode || data.revision <= 1) ? null : data.revision - 1));
+            sw.appendChild(bRev);
+
+            // 2. Finance Header
+            const amtEl = document.getElementById('payout-amount');
+            const lblEl = document.getElementById('payout-label');
+            amtEl.textContent = formatMoney(data.payout.amount_minor);
+            
+            if (data.payout.status === 'mock_released') { amtEl.style.color = 'var(--teal)'; lblEl.textContent = '已放行金额'; } 
+            else if (data.payout.status === 'blocked') { amtEl.style.color = 'var(--red)'; lblEl.textContent = '指令拦截锁定 (409)'; } 
+            else if (data.payout.status === 'not_requested') { amtEl.style.color = 'var(--text-warm)'; lblEl.textContent = '暂无已批准指令'; }
+            else { amtEl.style.color = 'var(--text-warm)'; lblEl.textContent = '当前批准待放行'; }
+
+            document.getElementById('reviewable-amount').textContent = formatMoney(data.decision.reviewable_minor);
+            document.getElementById('disputed-amount').textContent = formatMoney(data.decision.disputed_minor);
+            document.getElementById('unapplied-amount').textContent = formatMoney(data.decision.unapplied_prepayment_minor);
+
+            // 3. Intake / Agent
+            const intakeBox = document.getElementById('intake-container');
+            intakeBox.innerHTML = '';
+            if (!data.intake || !data.intake.length) {
+                intakeBox.appendChild(el('div', { text: '暂无 Agent 介入记录或证据请求。', className: 'meta-text', style: {fontStyle: 'italic'} }));
+            } else {
+                data.intake.forEach(item => {
+                    const statusLbl = item.status === 'draft' ? 'Agent 草稿' : (item.status === 'needs_review' ? '待补证' : '已签发');
+                    const statusCls = item.status === 'draft' ? 'text-amber' : (item.status === 'needs_review' ? 'text-red' : 'text-teal');
+                    
+                    const head = el('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }});
+                    const loc = el('div', { className: 'meta-text', text: '引用: ' + (item.locator || '文档') + ' ' });
+                    const vLink = el('button', { text: '[查看原件]', style: { color: 'var(--teal)', fontSize: '0.8rem', textDecoration: 'underline' }});
+                    vLink.addEventListener('click', () => {
+                        document.getElementById('drawer-locator').textContent = item.locator || '全局';
+                        document.getElementById('drawer-quote').textContent = item.quote || '无';
+                        document.getElementById('drawer-sha').textContent = item.source_sha256 || '未知';
+                        document.getElementById('evidence-drawer').showModal();
+                    });
+                    loc.appendChild(vLink);
+                    head.append(loc, el('span', { className: `tag ${statusCls}`, text: statusLbl }));
+                    
+                    const card = el('div', { className: 'intake-card' }, [head, el('div', { className: 'quote-block', text: `"${item.quote}"` })]);
+                    if (item.conflict_reason) card.appendChild(el('div', { text: `[冲突诊断] ${item.conflict_reason}`, className: 'meta-text', style: { color: 'var(--red)', marginBottom: '1rem' } }));
+                    
+                    // 基于 actions 的条件签发按钮
+                    if (item.status === 'draft' && data.is_current && data.actions?.includes('issue')) {
+                        const actRow = el('div', { style: { borderTop: '1px dashed var(--ink-border)', paddingTop: '1rem', textAlign: 'right' }});
+                        actRow.appendChild(el('span', { text: '仓库验权要求:', className: 'meta-text', style: { marginRight: '1rem' }}));
+                        const btn = el('button', { className: 'btn-danger', text: '确认原件并签发' });
+                        btn.addEventListener('click', () => handleCaseAction('/demo/issue', { candidate_id: item.candidate_id }));
+                        actRow.appendChild(btn); card.appendChild(actRow);
+                    }
+                    intakeBox.appendChild(card);
+                });
+            }
+
+            // 4. Timeline
+            const tlBox = document.getElementById('timeline-container');
+            tlBox.innerHTML = '';
+            if (!data.timeline || !data.timeline.length) {
+                tlBox.appendChild(el('div', { text: '无追溯记录', className: 'meta-text' }));
+            } else {
+                [...data.timeline].reverse().forEach(ev => {
+                    const t = el('div', { className: 'timeline-item' });
+                    t.appendChild(el('div', { className: 'timeline-time', text: `${new Date(ev.observed_at).toLocaleString()} (v${ev.revision})` }));
+                    const d = el('div', { className: 'timeline-desc' });
+                    
+                    if (ev.actor) {
+                        d.appendChild(el('span', { text: `[${ev.actor.organization} - ${ev.actor.role}] `, style: { color: 'var(--amber)', fontSize: '0.85rem' }}));
+                    }
+                    d.appendChild(el('span', { text: ev.issuer, style: { color: 'var(--teal)' }}));
+                    d.appendChild(document.createTextNode(' 执行: '));
+                    d.appendChild(el('span', { text: ev.kind, style: { borderBottom: '1px dashed var(--text-muted)' }}));
+                    if (ev.reason_code) d.appendChild(el('div', { text: `[附言] ${ev.reason_code}`, className: 'meta-text', style: { marginTop: '0.2rem' }}));
+                    t.appendChild(d); tlBox.appendChild(t);
+                });
+            }
+
+            // 5. Inspection Banner Logic
+            const showIns = data.actions?.some(a => a.startsWith('inspection_')) || data.timeline?.some(t => t.reason_code === 'STALE_APPROVAL');
+            const ib = document.getElementById('inspection-banner');
+            ib.style.display = (!STATE.isHistoryMode && showIns) ? 'flex' : 'none';
+            if (ib.style.display === 'flex' && !INSPECTION.data) loadInspection();
+
+            updatePipelineViz(data);
+            renderActionControls();
+        }
+
+        // ================= 基于 RBAC (actions) 的执行端渲染 =================
+        function renderActionControls() {
+            const data = STATE.data; 
+            const extBtn = document.getElementById('action-extract');
+            const finBox = document.getElementById('finance-action-area');
+            
+            extBtn.style.display = 'none';
+            finBox.innerHTML = ''; // 清空
+
+            if (!data || !data.is_current) {
+                if(!data?.is_current && data) finBox.appendChild(el('div', { text: '历史视图不可操作。', className: 'meta-text', style: {fontStyle: 'italic'} }));
+                return;
+            }
+
+            const actions = data.actions || [];
+
+            // Agent 提取按钮
+            if (actions.includes('extract')) {
+                extBtn.style.display = 'block';
+                extBtn.disabled = STATE.isFetching;
+            }
+
+            // 账务操作区 (Finance)
+            let hasFinanceAuth = false;
+            
+            if (actions.includes('approve')) {
+                hasFinanceAuth = true;
+                const btn = el('button', { className: 'btn-primary', text: '执行资金审批', style: { width: '100%', marginBottom: '1rem' }});
+                btn.disabled = STATE.isFetching; btn.addEventListener('click', actApprove);
+                finBox.appendChild(btn);
+            }
+            if (actions.includes('release')) {
+                hasFinanceAuth = true;
+                const btn = el('button', { className: 'btn-outline', text: '指令放行落地 (Release)', style: { width: '100%', marginBottom: '1rem' }});
+                btn.disabled = STATE.isFetching; btn.addEventListener('click', actRelease);
+                finBox.appendChild(btn);
+            }
+
+            if (!hasFinanceAuth) {
+                if (data.payout.status === 'blocked') finBox.appendChild(el('div', { className: 'tag text-red', text: '拦截锁定 (409)', style: { display: 'block', textAlign: 'center', padding: '1rem' }}));
+                else if (data.payout.status === 'mock_released') finBox.appendChild(el('div', { className: 'tag text-teal', text: '资金已放行', style: { display: 'block', textAlign: 'center', padding: '1rem' }}));
+                else finBox.appendChild(el('div', { text: '当前角色无财务执行权限，或流程未抵达门禁。', className: 'meta-text', style: {fontStyle: 'italic'} }));
+            }
+        }
+
+        function updatePipelineViz(data) {
+            const hasDraft = data.intake?.some(i => i.status === 'draft');
+            const hasSigned = data.intake?.some(i => i.status === 'signed');
+            const isBlocked = data.payout?.status === 'blocked';
+            const isReleased = data.payout?.status === 'mock_released';
+            const isAppr = data.payout?.status === 'approved';
+
+            const setSt = (id, st) => { document.getElementById(id).className = `pl-step ${st}`; };
+            const setLn = (id, cl) => { document.getElementById(id).className = `pl-line ${cl}`; };
+
+            setSt('pl-2', ''); setSt('pl-3', ''); setSt('pl-4', ''); setLn('line-1', ''); setLn('line-2', ''); setLn('line-3', '');
+
+            if (hasDraft || hasSigned) { setSt('pl-2', 'status-warn'); setLn('line-1', 'line-active'); }
+            if (hasSigned) { setSt('pl-2', 'status-pass'); setSt('pl-3', 'status-pass'); setLn('line-2', 'line-active'); }
+            if (isBlocked) { setSt('pl-4', 'status-block'); setLn('line-3', 'line-block'); } 
+            else if (isReleased) { setSt('pl-4', 'status-pass'); setLn('line-3', 'line-active'); } 
+            else if (isAppr) { setSt('pl-4', 'status-warn'); setLn('line-3', 'line-active'); }
+            else if (hasSigned) { setSt('pl-4', 'status-warn'); }
+        }
+
+        // ================= 复检调度 (局域沙盒) =================
+        const insDrawer = document.getElementById('inspection-drawer');
+        document.getElementById('btn-open-inspection').addEventListener('click', () => insDrawer.showModal());
+        document.getElementById('drawer-close').addEventListener('click', () => document.getElementById('evidence-drawer').close());
+        document.getElementById('close-inspection').addEventListener('click', () => insDrawer.close());
+
+        async function doInsAction(endpoint, payload = {}) {
+            INSPECTION.isFetching = true; renderInsUI();
+            try {
+                INSPECTION.data = await fetchApi(`/api/cases/${STATE.caseId}/inspection${endpoint}`, 'POST', payload);
+                showToast('复检指令下达', 'success');
+            } catch(e) { if(e.message) showToast(e.message, 'error'); }
+            finally { INSPECTION.isFetching = false; renderInsUI(); }
+        }
+
+        async function loadInspection() {
+            try { INSPECTION.data = await fetchApi(`/api/cases/${STATE.caseId}/inspection`); renderInsUI(); } 
+            catch(e) {}
+        }
+
+        function renderInsUI() {
+            const data = INSPECTION.data; if (!data) return;
+            const qArea = document.getElementById('ins-quote-area');
+            qArea.style.display = 'block'; qArea.innerHTML = '';
+            
+            const qRow = (lbl, val) => { const r = el('div', { className: 'inspection-row' }); r.append(el('span', { text: lbl, className: 'meta-text' }), el('span', { text: val })); return r; };
+            if (data.quote) qArea.append(qRow('服务', data.quote.service), qRow('批次', data.quote.batch), qRow('商户', data.quote.merchant_id));
+
+            const actArea = document.getElementById('ins-action-area'); actArea.innerHTML = '';
+            document.getElementById('ins-loader').style.display = INSPECTION.isFetching ? 'block' : 'none';
+
+            const actions = STATE.data?.actions || [];
+            const order = data.order;
+            const quote = data.quote;
+
+            // Delivery Result
+            if (order && order.status === 'delivered') {
+                const box = el('div', { className: 'inspection-card', style: { borderColor: 'var(--teal)', background: 'rgba(16,185,129,0.05)' }});
+                box.append(el('div', { text: '模拟报告已交付', style: { color: 'var(--teal)', fontWeight: '500', marginBottom: '1rem' } }));
+                box.append(qRow('模拟付款凭证', order.receipt?.receipt_id || '--'), qRow('模拟金额', formatMoney(order.receipt?.amount_minor)));
+                box.append(el('div', { style: { margin: '1rem 0', borderTop: '1px dashed var(--ink-border)' }}));
+                box.append(el('div', { text: `[结论] ${order.report?.finding || '--'}`, style: { color: 'var(--text-warm)' } }));
+                actArea.appendChild(box);
+                return;
+            }
+
+            // Buyer: Authorize
+            if (actions.includes('inspection_authorize') && !order) {
+                actArea.append(
+                    el('div', { text: '挂起期间需额外授权单独采购复检。', className: 'meta-text', style: { marginBottom: '1rem' }}),
+                    el('button', { className: 'btn-primary', text: `授权备用金 (原价 ${formatMoney(quote?.amount_minor)})`, style: { width: '100%' }, onclick: () => doInsAction('/authorize', { quote_id: quote.quote_id, amount_minor: quote.amount_minor })})
+                );
+            }
+            
+            // Agent: Execute
+            if (actions.includes('inspection_execute')) {
+                actArea.append(
+                    el('div', { text: '凭证就绪，可发向清算网关。', className: 'meta-text', style: { marginBottom: '1rem', marginTop: '1rem' }}),
+                    el('button', { className: 'btn-primary', text: `发起执行 (Execute)`, style: { width: '100%' }, onclick: () => doInsAction('/execute')})
+                );
+            }
+
+            // Agent: Reconcile
+            if (actions.includes('inspection_reconcile')) {
+                const b = el('div', { className: 'mono-block', style: { borderColor: 'var(--amber)', marginTop: '1rem' }});
+                b.append(el('div', { text: '⚠️ 状态未知，必须查单。', style: { color: 'var(--amber)' } }));
+                actArea.append(
+                    b, el('button', { className: 'btn-outline', text: '查单交付 (Reconcile)', style: { width: '100%', borderColor: 'var(--amber)', color: 'var(--amber)' }, onclick: () => doInsAction('/reconcile')})
+                );
+            }
+
+            if (!actions.some(a => a.startsWith('inspection_'))) {
+                actArea.append(el('div', { text: '当前角色无权执行下一阶段复检操作，请等待协同方介入。', className: 'meta-text', style: {fontStyle: 'italic', marginTop:'1rem'} }));
+            }
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', initSession);
+    
+// 1. 覆盖安全注销逻辑，彻底清理复检内存与旧 DOM
+const _originalLogout = handleLogoutLocal;
+handleLogoutLocal = function() {
+    // 清理复检状态
+    INSPECTION.data = null;
+    INSPECTION.isFetching = false;
+    
+    // 清除敏感 DOM
+    document.getElementById('ins-quote-area').innerHTML = '';
+    document.getElementById('ins-action-area').innerHTML = '';
+    document.getElementById('inspection-banner').style.display = 'none';
+    
+    // 安全关闭所有可能打开的 Dialog 抽屉
+    const insDrawer = document.getElementById('inspection-drawer');
+    if (insDrawer.hasAttribute('open')) insDrawer.close();
+    const evDrawer = document.getElementById('evidence-drawer');
+    if (evDrawer.hasAttribute('open')) evDrawer.close();
+
+    // 呼叫原逻辑，处理核心会话与主屏切换
+    _originalLogout();
+};
+
+// 2. 覆盖复检动作逻辑，增加身份与案件上下文防串锁与丢弃旧回调
+doInsAction = async function(endpoint, payload = {}) {
+    const currentCaseId = STATE.caseId;
+    const currentActorId = SESSION.actor?.id;
+
+    INSPECTION.isFetching = true; 
+    renderInsUI();
+    
+    try {
+        const data = await fetchApi(`/api/cases/${currentCaseId}/inspection${endpoint}`, 'POST', payload);
+        // 核心防串：换号或切案后，丢弃旧的异步回包，禁止篡改最新状态
+        if (currentCaseId !== STATE.caseId || currentActorId !== SESSION.actor?.id) return;
+        
+        INSPECTION.data = data;
+        showToast('复检指令下达', 'success');
+    } catch(e) { 
+        if (currentCaseId !== STATE.caseId || currentActorId !== SESSION.actor?.id) return;
+        if (e.message) showToast(e.message, 'error'); 
+    } finally { 
+        if (currentCaseId === STATE.caseId && currentActorId === SESSION.actor?.id) {
+            INSPECTION.isFetching = false; 
+            renderInsUI(); 
+        }
+    }
+};
+
+// 3. 覆盖初始加载逻辑，增加身份防串与即时 Loading
+loadInspection = async function() {
+    const currentCaseId = STATE.caseId;
+    const currentActorId = SESSION.actor?.id;
+
+    INSPECTION.isFetching = true;
+    renderInsUI(); // 触发显示安全通信中...
+
+    try { 
+        const data = await fetchApi(`/api/cases/${currentCaseId}/inspection`); 
+        if (currentCaseId !== STATE.caseId || currentActorId !== SESSION.actor?.id) return;
+        INSPECTION.data = data;
+    } catch(e) {
+        // fetchApi 内部统管 401/403 诚实报错，此处静默
+    } finally {
+        if (currentCaseId === STATE.caseId && currentActorId === SESSION.actor?.id) {
+            INSPECTION.isFetching = false; 
+            renderInsUI(); 
+        }
+    }
+};
+
+// 4. 重构独立面板打开按钮，点击时即时拉取最新状态
+const oldOpenBtn = document.getElementById('btn-open-inspection');
+const newOpenBtn = oldOpenBtn.cloneNode(true);
+oldOpenBtn.parentNode.replaceChild(newOpenBtn, oldOpenBtn);
+newOpenBtn.addEventListener('click', () => {
+    document.getElementById('inspection-drawer').showModal();
+    loadInspection(); // 每次打开强制重新拉取
+});
+
+// 5. 覆盖复检 UI 渲染，修复 onclick bug 并严格绑定状态机动作与角色
+renderInsUI = function() {
+    const data = INSPECTION.data; 
+    const actArea = document.getElementById('ins-action-area');
+    const qArea = document.getElementById('ins-quote-area');
+    
+    // 强制同步 Loader 显示
+    document.getElementById('ins-loader').style.display = INSPECTION.isFetching ? 'block' : 'none';
+    
+    if (!data) {
+        qArea.style.display = 'none';
+        actArea.innerHTML = '';
+        return;
+    }
+    
+    qArea.style.display = 'block'; 
+    qArea.innerHTML = '';
+    
+    const qRow = (lbl, val) => { 
+        const r = el('div', { className: 'inspection-row' }); 
+        r.append(el('span', { text: lbl, className: 'meta-text' }), el('span', { text: val })); 
+        return r; 
+    };
+    
+    if (data.quote) {
+        qArea.append(qRow('服务', data.quote.service), qRow('批次', data.quote.batch), qRow('商户', data.quote.merchant_id));
+    }
+
+    actArea.innerHTML = '';
+
+    const actions = STATE.data?.actions || [];
+    const order = data.order;
+    const quote = data.quote;
+    const isFetching = INSPECTION.isFetching;
+
+    // ✅ 状态 4: 已交付 (覆盖全角色的最终单据态)
+    if (order && order.status === 'delivered') {
+        const box = el('div', { className: 'inspection-card', style: { borderColor: 'var(--teal)', background: 'rgba(16,185,129,0.05)' }});
+        box.append(el('div', { text: '模拟报告已交付', style: { color: 'var(--teal)', fontWeight: '500', margin: '0 0 1rem 0' } }));
+        box.append(qRow('模拟付款凭证', order.receipt?.receipt_id || '--'), qRow('模拟金额', formatMoney(order.receipt?.amount_minor)));
+        
+        const divider = el('div', { style: { margin: '1rem 0', borderTop: '1px dashed var(--ink-border)' }});
+        box.append(divider, el('div', { text: `[结论] ${order.report?.finding || '--'}`, style: { color: 'var(--text-warm)' } }));
+        
+        actArea.appendChild(box);
+        return;
+    }
+
+    let hasRoleAction = false;
+
+    // ✅ 状态 1: 无订单 -> 允许采购授权
+    if (actions.includes('inspection_authorize') && !order) {
+        hasRoleAction = true;
+        actArea.append(el('div', { text: '挂起期间需额外授权单独采购复检。', className: 'meta-text', style: { marginBottom: '1rem' }}));
+        const btn = el('button', { className: 'btn-primary', text: `授权备用金 (原价 ${formatMoney(quote?.amount_minor)})`, style: { width: '100%' }});
+        btn.disabled = isFetching;
+        btn.addEventListener('click', () => doInsAction('/authorize', { quote_id: quote.quote_id, amount_minor: quote.amount_minor }));
+        actArea.append(btn);
+    }
+    
+    // ✅ 状态 2: 授权就绪 -> 允许 Agent 发起执行
+    if (actions.includes('inspection_execute') && order && order.status === 'authorized') {
+        hasRoleAction = true;
+        actArea.append(el('div', { text: '凭证就绪，可发向清算网关。', className: 'meta-text', style: { margin: '1rem 0' }}));
+        const btn = el('button', { className: 'btn-primary', text: `发起执行 (Execute)`, style: { width: '100%' }});
+        btn.disabled = isFetching;
+        btn.addEventListener('click', () => doInsAction('/execute'));
+        actArea.append(btn);
+    }
+
+    // ✅ 状态 3: 状态未知 -> 允许 Agent 查单核对
+    if (actions.includes('inspection_reconcile') && order && order.status === 'payment_unknown') {
+        hasRoleAction = true;
+        const b = el('div', { className: 'mono-block', style: { borderColor: 'var(--amber)', marginTop: '1rem' }});
+        b.append(el('div', { text: '⚠️ 状态未知，清算结果尚未返回。', style: { color: 'var(--amber)' } }));
+        const btn = el('button', { className: 'btn-outline', text: '查单交付 (Reconcile)', style: { width: '100%', borderColor: 'var(--amber)', color: 'var(--amber)' }});
+        btn.disabled = isFetching;
+        btn.addEventListener('click', () => doInsAction('/reconcile'));
+        actArea.append(b, btn);
+    }
+
+    // ❌ 无权或无匹配状态展示说明
+    if (!hasRoleAction) {
+        actArea.append(el('div', { text: '当前身份无权执行下一阶段复检操作，或进度不匹配，等待协同方介入。', className: 'meta-text', style: {fontStyle: 'italic', marginTop:'1rem'} }));
+    }
+};
+const btnOut = document.getElementById('btn-logout');
+const newOut = btnOut.cloneNode(true);
+btnOut.parentNode.replaceChild(newOut, btnOut);
+newOut.addEventListener('click', async () => {
+    try {
+        await fetchApi('/api/session', 'DELETE');
+        location.replace(location.pathname);
+    } catch(e) {
+        showToast(`注销失败: ${e.message || '网络异常'}`, 'error');
+    }
+});
+
+const _baseBind = bindSession;
+bindSession = function(data) {
+    _baseBind(data);
+    const hasCase = SESSION.cases && SESSION.cases.length > 0;
+
+    // 保留 top-bar (含当前角色与注销按钮)，按需隐藏业务视图区
+    ['header', '.pipeline', 'section'].forEach(sel =>
+        document.querySelector(`main > ${sel}`).style.display = hasCase ? '' : 'none'
+    );
+    document.querySelector('aside').style.display = hasCase ? '' : 'none';
+    document.getElementById('inspection-banner').style.display = 'none';
+
+    if (!hasCase) document.getElementById('case-switcher-container').innerHTML = '';
+};
+
+const _origRenderCaseView = renderCaseView;
+renderCaseView = function() {
+    _origRenderCaseView();
+    
+    const data = STATE.data;
+    if (!data) return;
+    
+    const intakeBox = document.getElementById('intake-container');
+    const actions = data.actions || [];
+    const draft = data.intake?.find(i => i.status === 'draft');
+    
+    // 1. 若存在独立仓库签发结果，追加展示验签摘要
+    if (data.warehouse_signature) {
+        const sig = data.warehouse_signature;
+        const box = el('div', { className: 'intake-card', style: { borderColor: 'var(--teal)', background: 'rgba(16,185,129,0.05)', marginTop: '1rem' }});
+        box.append(el('div', { text: '🔒 已获外部仓库独立密码学签发', style: { color: 'var(--teal)', fontWeight: '500', marginBottom: '0.75rem' } }));
+        const r1 = el('div', { className: 'meta-text', style: { marginBottom: '0.25rem' } });
+        r1.append(el('span', { text: '签发方: ' }), el('span', { text: sig.issuer || '--', style: { color: 'var(--text-warm)' } }));
+        const r2 = el('div', { className: 'meta-text' });
+        r2.append(el('span', { text: '签名摘要 (Signature SHA256): ' }), el('span', { text: sig.signature_sha256 || sig.event_id || '--', style: { color: 'var(--text-warm)', wordBreak: 'break-all' } }));
+        box.append(r1, r2);
+        intakeBox.appendChild(box);
+    }
+    
+    // 2. 仅对拥有权限且有待定草稿的当前视图渲染交接台
+    if (data.is_current && draft && (actions.includes('warehouse_challenge') || actions.includes('warehouse_submit'))) {
+        const handoffBox = el('div', { className: 'intake-card', style: { borderTop: '2px solid var(--amber)', marginTop: '1rem' } });
+        handoffBox.append(el('div', { text: '📦 外部仓库协作交接台', style: { fontWeight: '500', marginBottom: '1rem', color: 'var(--amber)' } }));
+        
+        const actionRow = el('div', { style: { display: 'flex', gap: '1rem', flexWrap: 'wrap' } });
+        
+        if (actions.includes('warehouse_challenge')) {
+            const btnChal = el('button', { className: 'btn-outline', text: '1. 获取待签挑战 (Download)' });
+            btnChal.style.flex = '1 1 200px';
+            btnChal.addEventListener('click', async () => {
+                if (btnChal.disabled) return;
+                const curCase = STATE.caseId, curActor = SESSION.actor?.id;
+                btnChal.disabled = true; btnChal.textContent = '生成中...';
+                try {
+                    const chal = await fetchApi(`/api/cases/${curCase}/warehouse/challenge`, 'POST', { candidate_id: draft.candidate_id });
+                    if (curCase !== STATE.caseId || curActor !== SESSION.actor?.id) return;
+                    
+                    const jsonStr = JSON.stringify(chal, null, 2);
+                    const blob = new Blob([jsonStr], { type: 'application/json' });
+                    
+                    // 遵循上下文：保留至新申请时再吊销旧的内存引用
+                    if (window._chalBlobUrl) URL.revokeObjectURL(window._chalBlobUrl);
+                    window._chalBlobUrl = URL.createObjectURL(blob);
+                    
+                    let outArea = document.getElementById('chal-output-area');
+                    if (!outArea) {
+                        outArea = el('div', { id: 'chal-output-area', style: { marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px dashed var(--ink-border)', width: '100%' } });
+                        handoffBox.appendChild(outArea);
+                    }
+                    outArea.innerHTML = '';
+                    
+                    const fileName = `warehouse-challenge-${draft.candidate_id}.json`;
+                    const dlBtn = el('a', { text: `📥 另存为: ${fileName}`, className: 'btn-outline', style: { display: 'block', textAlign: 'center', textDecoration: 'none', marginBottom: '1rem', color: 'var(--teal)', borderColor: 'var(--teal)' } });
+                    dlBtn.href = window._chalBlobUrl;
+                    dlBtn.download = fileName;
+                    
+                    const codeArea = el('div', { className: 'mono-block', text: jsonStr, style: { userSelect: 'text', WebkitUserSelect: 'text', whiteSpace: 'pre-wrap', maxHeight: '180px', overflowY: 'auto', marginBottom: '0' } });
+                    
+                    outArea.append(dlBtn, codeArea);
+                    showToast('挑战凭证已生成，请手动保存文件或复制内容', 'success');
+                } catch(e) {
+                    if (curCase === STATE.caseId && curActor === SESSION.actor?.id) showToast(e.message || '获取挑战失败', 'error');
+                } finally {
+                    if (curCase === STATE.caseId && curActor === SESSION.actor?.id) { btnChal.disabled = false; btnChal.textContent = '1. 获取待签挑战 (Download)'; }
+                }
+            });
+            actionRow.appendChild(btnChal);
+        }
+        
+        if (actions.includes('warehouse_submit')) {
+            const fileInput = el('input'); fileInput.type = 'file'; fileInput.accept = '.json,application/json'; fileInput.style.display = 'none';
+            const btnSub = el('button', { className: 'btn-primary', text: '2. 上传签名回执 (Submit)' });
+            btnSub.style.flex = '1 1 200px';
+            
+            btnSub.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0]; e.target.value = '';
+                if (!file) return;
+                if (file.size > 16384) return showToast('文件大小超出限制 (16KB)', 'error');
+                
+                const reader = new FileReader();
+                reader.onload = async (re) => {
+                    try {
+                        const parsed = JSON.parse(re.target.result);
+                        if (!parsed.challenge_id || !parsed.signature_b64) throw new Error('无效签名文件: 缺失 challenge_id 或 signature_b64');
+                        
+                        const curCase = STATE.caseId, curActor = SESSION.actor?.id;
+                        btnSub.disabled = true; btnSub.textContent = '验签中...';
+                        
+                        const resp = await fetchApi(`/api/cases/${curCase}/warehouse/submit`, 'POST', { challenge_id: parsed.challenge_id, signature_b64: parsed.signature_b64 });
+                        if (curCase !== STATE.caseId || curActor !== SESSION.actor?.id) return;
+                        
+                        showToast('外部独立验签通过', 'success');
+                        STATE.data = resp.case || resp;
+                        renderCaseView();
+                    } catch(err) {
+                        showToast(err.message || '签名验证拒绝', 'error');
+                        btnSub.disabled = false; btnSub.textContent = '2. 上传签名回执 (Submit)';
+                    }
+                };
+                reader.readAsText(file);
+            });
+            actionRow.append(fileInput, btnSub);
+        }
+        
+        handoffBox.appendChild(actionRow);
+        intakeBox.appendChild(handoffBox);
+    }
+};
+
+const _v4RenderInsUI = renderInsUI;
+renderInsUI = function() {
+    _v4RenderInsUI(); // 执行原渲染逻辑，生成基础卡片和已知状态
+    
+    const data = INSPECTION.data;
+    if (!data || !data.order) return;
+    
+    const order = data.order;
+    const actArea = document.getElementById('ins-action-area');
+    const actions = STATE.data?.actions || [];
+    const isFetching = INSPECTION.isFetching;
+
+    // 局部复用行渲染工具
+    const safeQRow = (lbl, val) => { 
+        const r = el('div', { className: 'inspection-row' }); 
+        r.append(el('span', { text: lbl, className: 'meta-text' }), el('span', { text: val })); 
+        return r; 
+    };
+
+    // 1. 覆盖渲染新增的 paid_awaiting_delivery 状态
+    if (order.status === 'paid_awaiting_delivery') {
+        actArea.innerHTML = ''; // 移除原版兜底的 "无权执行..." 提示
+        
+        const box = el('div', { className: 'mono-block', style: { borderColor: 'var(--teal)', marginTop: '1rem' }});
+        box.append(el('div', { text: '🔄 模拟款项已确认 · 等待报告', style: { color: 'var(--teal)', fontWeight: '500', marginBottom: '1rem' } }));
+        
+        if (order.receipt) {
+            box.append(safeQRow('模拟交易号', order.receipt.provider_trade_no || '--'));
+            box.append(safeQRow('确认金额', formatMoney(order.receipt.amount_minor)));
+        }
+        actArea.appendChild(box);
+
+        if (actions.includes('inspection_reconcile')) {
+            const btn = el('button', { className: 'btn-outline', text: '查取复检报告 (Reconcile)', style: { width: '100%', borderColor: 'var(--teal)', color: 'var(--teal)', marginTop: '1rem' }});
+            btn.disabled = isFetching;
+            btn.addEventListener('click', () => doInsAction('/reconcile'));
+            actArea.appendChild(btn);
+        } else {
+            actArea.appendChild(el('div', { text: '当前身份仅供只读浏览，请等待受权 Agent 查单。', className: 'meta-text', style: { fontStyle: 'italic', marginTop: '1rem' }}));
+        }
+    }
+
+    // 2. 为已存在的 delivered 状态追加独立履约字段
+    if (order.status === 'delivered' && order.fulfillment) {
+        const card = actArea.querySelector('.inspection-card');
+        const divider = card ? card.querySelector('div[style*="dashed"]') : null; // 找到结论上方的虚线分割
+        if (card && divider) {
+            if (order.fulfillment.fulfillment_id) card.insertBefore(safeQRow('履约编号', order.fulfillment.fulfillment_id), divider);
+            if (order.fulfillment.linked_trade_no) card.insertBefore(safeQRow('关联交易', order.fulfillment.linked_trade_no), divider);
+        }
+    }
+};
+
+(() => {
+  const origRender = window.renderCaseView;
+  let dialog = null, activeToken = 0, currentCaseId = null, currentActor = null;
+  let prevPacketId = null, pendingFiles = [];
+
+  const isValid = (token) => token === activeToken && STATE.caseId === currentCaseId && 
+                             SESSION.actor === currentActor && dialog?.open && !STATE.isHistoryMode;
+
+  window.renderCaseView = function(...args) {
+    origRender.apply(this, args);
+    const data = STATE.data;
+    if (!data?.is_current || !data.actions?.includes('evidence_read')) return;
+    
+    const container = document.getElementById('intake-container');
+    if (!container) return;
+    
+    const btn = el('button', { text: '案卷版本', className: 'btn-outline', style: { marginTop: '15px' } });
+    btn.addEventListener('click', openDialog);
+    container.appendChild(btn);
+  };
+
+  async function openDialog() {
+    if (!dialog) {
+      dialog = el('dialog', { className: 'evidence-dialog' });
+      dialog.setAttribute('aria-label', '案卷版本');
+      dialog.addEventListener('close', () => {
+        activeToken++;
+        pendingFiles = [];
+        dialog.textContent = '';
+      });
+      document.body.appendChild(dialog);
+    }
+    
+    const token = ++activeToken;
+    currentCaseId = STATE.caseId;
+    currentActor = SESSION.actor;
+    pendingFiles = [];
+    
+    dialog.textContent = '';
+    dialog.appendChild(el('div', { text: '案卷版本记录', className: 'dialog-header' }));
+    
+    const scrollWrap = el('div', { style: { maxHeight: '75vh', overflowY: 'auto', padding: '10px' } });
+    const historyDiv = el('div', {});
+    const uploadDiv = el('div', { style: { borderTop: '1px solid #ddd', marginTop: '15px', paddingTop: '15px' } });
+    
+    scrollWrap.appendChild(historyDiv);
+    scrollWrap.appendChild(uploadDiv);
+    dialog.appendChild(scrollWrap);
+    
+    const closeBtn = el('button', { text: '关闭', className: 'btn-outline', style: { margin: '10px' } });
+    closeBtn.addEventListener('click', () => dialog.close());
+    dialog.appendChild(closeBtn);
+    
+    dialog.showModal();
+    await loadHistory(token, historyDiv, uploadDiv);
+  }
+
+  async function loadHistory(token, historyDiv, uploadDiv) {
+    if (!isValid(token)) return;
+    historyDiv.textContent = '加载中...';
+    
+    const submitBtn = uploadDiv.querySelector('.submit-btn');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const res = await fetchApi(`/api/cases/${currentCaseId}/evidence/packets`, 'GET');
+      if (!isValid(token)) return;
+      
+      historyDiv.textContent = '';
+      const packets = res.packets || [];
+      prevPacketId = packets[0]?.packet_id || null;
+      
+      if (!packets.length) {
+        historyDiv.appendChild(el('div', { text: '暂无案卷记录，请上传新版本', className: 'meta-text' }));
+      } else {
+        packets.forEach((p, idx) => {
+          const item = el('div', { style: { border: '1px solid #eee', padding: '8px', marginBottom: '10px', borderRadius: '4px' } });
+          const label = idx === 0 ? '[当前]' : '[历史]';
+          const meta = `版本 ${p.sequence} ${label} - ${p.submitted_by.organization} (${new Date(p.received_at).toLocaleString()})`;
+          item.appendChild(el('div', { text: meta, className: 'meta-text' }));
+          
+          p.files.forEach(f => {
+            const link = el('a', { text: `${f.name} [${f.role}]`, style: { display: 'block', marginTop: '4px' } });
+            link.href = `/api/cases/${currentCaseId}/evidence/packets/${p.packet_id}/${encodeURIComponent(f.name)}`;
+            item.appendChild(link);
+          });
+          historyDiv.appendChild(item);
+        });
+      }
+      
+      if (STATE.data.actions.includes('evidence_upload')) {
+        if (!uploadDiv.hasChildNodes()) renderUpload(token, uploadDiv, historyDiv);
+        else if (submitBtn) submitBtn.disabled = false;
+      }
+    } catch (err) {
+      if (!isValid(token)) return;
+      historyDiv.textContent = '读取失败 ';
+      const retryBtn = el('button', { text: '重试', className: 'btn-outline' });
+      retryBtn.addEventListener('click', () => loadHistory(token, historyDiv, uploadDiv));
+      historyDiv.appendChild(retryBtn);
+    }
+  }
+
+  function renderUpload(token, uploadDiv, historyDiv) {
+    const fileInput = el('input', {});
+    fileInput.type = 'file';
+    fileInput.multiple = true;
+    fileInput.accept = '.txt,.pdf,.csv,.eml';
+    
+    const fileListDiv = el('div', { style: { margin: '10px 0' } });
+    const submitBtn = el('button', { text: '提交新版本', className: 'btn-primary submit-btn' });
+    
+    fileInput.addEventListener('change', e => {
+      pendingFiles = [];
+      fileListDiv.textContent = '';
+      Array.from(e.target.files).forEach(f => {
+        const row = el('div', { style: { display: 'flex', gap: '8px', marginBottom: '6px', alignItems: 'center' } });
+        row.appendChild(el('span', { text: f.name, className: 'meta-text', style: { flex: '1', overflow: 'hidden', textOverflow: 'ellipsis' } }));
+        
+        const sel = el('select', {});
+        const optW = el('option', { text: 'Warehouse' }); optW.value = 'warehouse';
+        const optS = el('option', { text: 'Supplier' }); optS.value = 'supplier';
+        sel.appendChild(optW);
+        sel.appendChild(optS);
+        sel.value = 'warehouse';
+        
+        row.appendChild(sel);
+        fileListDiv.appendChild(row);
+        pendingFiles.push({ file: f, select: sel });
+      });
+    });
+
+    submitBtn.addEventListener('click', async () => {
+      if (!pendingFiles.length || pendingFiles.length > 12) return showToast('请选择 1-12 份文件', 'error');
+      
+      let totalSize = 0, hasWarehouse = false;
+      const lockedFiles = pendingFiles.map(p => {
+        const role = p.select.value;
+        totalSize += p.file.size;
+        if (role === 'warehouse') hasWarehouse = true;
+        return { file: p.file, role };
+      });
+
+      if (totalSize > 2000000) return showToast('文件总大小超出 2MB 限制', 'error');
+      if (!hasWarehouse) return showToast('必须至少包含一份 warehouse 角色文件', 'error');
+      
+      submitBtn.disabled = fileInput.disabled = true;
+      
+      try {
+        const payloadFiles = [];
+        for (const item of lockedFiles) {
+          const b64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = () => reject(new Error(`文件 ${item.file.name} 读取失败`));
+            reader.readAsDataURL(item.file);
+          });
+          if (!isValid(token)) return;
+          payloadFiles.push({ name: item.file.name, role: item.role, content_b64: b64 });
+        }
+        
+        await fetchApi(`/api/cases/${currentCaseId}/evidence/packets`, 'POST', {
+          previous_packet_id: prevPacketId,
+          files: payloadFiles
+        });
+        
+        if (!isValid(token)) return;
+        showToast('提交成功', 'success');
+        dialog.close();
+        loadCase(currentCaseId);
+      } catch (err) {
+        if (!isValid(token)) return;
+        fileInput.disabled = false;
+        
+        if (err.status === 409) {
+          showToast('版本冲突，已刷新最新列表', 'error');
+          await loadHistory(token, historyDiv, uploadDiv);
+        } else {
+          submitBtn.disabled = false;
+          showToast(err.message || '提交失败', 'error');
+        }
+      }
+    });
+
+    uploadDiv.appendChild(fileInput);
+    uploadDiv.appendChild(fileListDiv);
+    uploadDiv.appendChild(submitBtn);
+  }
+})();
+
+(() => {
+  const _render = window.renderInsUI;
+  if (!_render) return;
+
+  let ctxCase = null, ctxActor = null, activeId = null, busy = false;
+  const REASONS = {
+    CAPABILITY_MISMATCH: '服务能力不匹配 (仅限外观)',
+    QUANTITY_UNSUPPORTED: '批次数量超限',
+    ETA_EXCEEDED: '无法满足时效要求',
+    BUDGET_EXCEEDED: '报价超出系统预算',
+    CAPACITY_UNAVAILABLE: '当前档期已满'
+  };
+
+  window.renderInsUI = function() {
+    _render.apply(this, arguments);
+    const qArea = document.getElementById('ins-quote-area');
+    const aArea = document.getElementById('ins-action-area');
+    if (!qArea || !aArea || !INSPECTION.data) return;
+
+    if (ctxCase !== STATE.caseId || ctxActor !== SESSION.actor) {
+      ctxCase = STATE.caseId; 
+      ctxActor = SESSION.actor;
+      activeId = null; 
+      busy = false;
+    }
+
+    const { order, quote, discovery } = INSPECTION.data;
+    const canAuth = STATE.data.actions?.includes('inspection_authorize');
+
+    if (order && quote) {
+      const name = quote.merchant_name || quote.merchant_id || '未知服务商';
+      const lock = el('div', { text: `[锁定服务商] ${name} | 金额: ${formatMoney(quote.amount_minor)}`, style: { padding: '8px', marginBottom: '12px', background: '#064e3b', border: '1px solid #059669', borderRadius: '4px', color: '#d1fae5', fontSize: '13px', fontWeight: 'bold' } });
+      if (!qArea.querySelector('.frozen-quote')) {
+        lock.className = 'frozen-quote';
+        qArea.insertBefore(lock, qArea.firstChild);
+      }
+      return;
+    }
+
+    if (!discovery || !canAuth) return;
+    qArea.innerHTML = ''; aArea.innerHTML = '';
+
+    const simNote = el('div', { text: '⚠️ 本地模拟沙盒模式', style: { color: '#fbbf24', fontSize: '12px', marginBottom: '10px', fontWeight: 'bold' } });
+    qArea.appendChild(simNote);
+
+    const offers = discovery.offers || [];
+    const isExp = t => t && Date.parse(t) <= Date.now();
+
+    if (activeId) {
+      const actOffer = offers.find(o => o.quote_id === activeId);
+      if (!actOffer || isExp(actOffer.expires_at)) activeId = null;
+    }
+
+    const form = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    const radios = [];
+
+    const updateUI = () => {
+      const tgt = offers.find(o => o.quote_id === activeId);
+      const invalid = !tgt || isExp(tgt.expires_at);
+      submit.disabled = busy || invalid;
+      submit.style.background = (busy || invalid) ? '#4b5563' : '#2563eb';
+      submit.style.cursor = (busy || invalid) ? 'not-allowed' : 'pointer';
+      submit.textContent = busy ? '授权处理中...' : '确认选择并授权扣款';
+      radios.forEach(r => { r.disabled = busy || isExp(r.dataset.exp); });
+      refreshBtn.disabled = busy;
+    };
+
+    if (offers.length === 0) {
+      form.appendChild(el('div', { text: '暂无可用报价，请查看下方淘汰原因或刷新重试。', style: { color: '#f87171', padding: '10px 0', fontSize: '14px' } }));
+    } else {
+      offers.forEach(o => {
+        const expired = isExp(o.expires_at);
+        const isRec = o.quote_id === discovery.recommended_quote_id;
+        const lbl = el('label', { style: { display: 'flex', alignItems: 'center', padding: '12px', border: '1px solid #4b5563', borderRadius: '6px', background: '#1f2937', cursor: expired ? 'not-allowed' : 'pointer', opacity: expired ? '0.6' : '1', transition: 'none' } });
+        
+        const r = el('input', {});
+        r.type = 'radio'; r.name = 'ins_offer'; r.value = o.quote_id;
+        r.dataset.exp = o.expires_at || '';
+        r.checked = activeId === o.quote_id;
+        r.addEventListener('change', () => { activeId = o.quote_id; updateUI(); });
+        radios.push(r);
+
+        const info = el('div', { style: { marginLeft: '12px', flex: '1' } });
+        const head = el('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '4px' } });
+        
+        const tBox = el('div', { style: { fontWeight: 'bold', color: '#f3f4f6', fontSize: '14px' } });
+        tBox.textContent = o.merchant_name;
+        if (isRec && !expired) tBox.appendChild(el('span', { text: '推荐', style: { fontSize: '11px', background: '#059669', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px', color: '#fff' } }));
+        if (expired) tBox.appendChild(el('span', { text: '已过期', style: { fontSize: '11px', background: '#dc2626', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px', color: '#fff' } }));
+        
+        const price = el('div', { text: formatMoney(o.amount_minor), style: { color: expired ? '#9ca3af' : '#60a5fa', fontWeight: 'bold', fontSize: '15px' } });
+        
+        head.appendChild(tBox); 
+        head.appendChild(price);
+        
+        const meta = el('div', { text: `时效: ${o.eta_hours}h | 数量: ${o.quantity}件 | 服务: ${o.service}`, style: { fontSize: '12px', color: '#9ca3af' } });
+        
+        info.appendChild(head); 
+        info.appendChild(meta);
+        lbl.appendChild(r); 
+        lbl.appendChild(info); 
+        form.appendChild(lbl);
+      });
+    }
+
+    if (discovery.excluded?.length) {
+      form.appendChild(el('div', { text: '— 淘汰的服务商 —', style: { fontSize: '12px', color: '#9ca3af', margin: '12px 0 4px', textAlign: 'center' } }));
+      discovery.excluded.forEach(x => {
+        const row = el('div', { style: { fontSize: '12px', color: '#9ca3af', display: 'flex', justifyContent: 'space-between', padding: '4px 0' } });
+        row.textContent = `${x.merchant_name}: ${(x.reason_codes || []).map(c => REASONS[c] || c).join(' / ')}`;
+        form.appendChild(row);
+      });
+    }
+    qArea.appendChild(form);
+
+    const refreshBtn = el('button', { text: '刷新报价', style: { width: '100%', padding: '10px', background: '#374151', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', marginTop: '12px', fontSize: '13px' } });
+    refreshBtn.addEventListener('click', async () => {
+      busy = true; updateUI();
+      try { 
+        await loadInspection(); 
+      } finally { 
+        if (ctxCase === STATE.caseId && ctxActor === SESSION.actor) { 
+          busy = false; 
+          window.renderInsUI(); 
+        } 
+      }
+    });
+    qArea.appendChild(refreshBtn);
+
+    const submit = el('button', { style: { width: '100%', padding: '14px', border: 'none', borderRadius: '4px', fontWeight: 'bold', fontSize: '14px' } });
+    submit.addEventListener('click', async () => {
+      const tgt = offers.find(o => o.quote_id === activeId);
+      if (busy || !tgt) return;
+      if (isExp(tgt.expires_at)) {
+        alert('当前所选报价已过期，正在为您刷新...');
+        refreshBtn.click();
+        return;
+      }
+      busy = true; updateUI();
+      try { 
+        await doInsAction('/authorize', { quote_id: tgt.quote_id, amount_minor: tgt.amount_minor }); 
+      } finally { 
+        if (ctxCase === STATE.caseId && ctxActor === SESSION.actor) { 
+          busy = false; 
+          window.renderInsUI(); 
+        } 
+      }
+    });
+    
+    aArea.appendChild(submit);
+    updateUI(); 
+  };
+})();
+
+(function() {
+  const originalRender = window.renderInsUI;
+  window.renderInsUI = function() {
+    if (originalRender) originalRender();
+    const verification = INSPECTION?.data?.report_verification;
+    const evidenceArea = document.getElementById('ins-action-area');
+    if (verification && evidenceArea) {
+      const evidenceNotice = el('div', { style: { background: '#252b30', color: '#fff', padding: '14px', borderRadius: '6px', marginTop: '12px', fontSize: '14px', lineHeight: '1.5' } });
+      evidenceNotice.appendChild(el('div', { text: verification.report_signature_verified_at_acceptance ? '模拟报告：接收时已核对签名与原件' : '模拟报告：演示生成，未进行实验室签名验核', style: { fontWeight: 'bold', marginBottom: '6px' } }));
+      evidenceNotice.appendChild(el('div', { text: '样本身份：未验证 · 交接链：未验证' }));
+      evidenceNotice.appendChild(el('div', { text: verification.explanation }));
+      evidenceArea.appendChild(evidenceNotice);
+    }
+    const quote = INSPECTION?.data?.quote;
+    if (!quote || !quote.report_issuer_key_id) return;
+    
+    const area = document.getElementById('ins-action-area');
+    if (!area) return;
+    
+    const order = INSPECTION.data.order || {};
+    
+    if (order.status === 'paid_awaiting_delivery') {
+      Array.from(area.children).forEach(child => {
+        if (child.tagName === 'BUTTON' && child.innerText.includes('查取复检报告')) child.style.display = 'none';
+        if (child.tagName === 'DIV' && child.innerText.includes('当前身份仅供只读浏览，请等待受权 Agent 查单。')) child.style.display = 'none';
+      });
+      
+      if (STATE?.data?.actions?.includes('inspection_report_submit')) {
+        const wrap = el('div', { style: { background: '#2a2a2a', padding: '12px', borderRadius: '6px', maxWidth: '390px', marginTop: '10px' } });
+        wrap.appendChild(el('div', { text: '上传实验室生成的签名封装 (JSON)', style: { color: '#ccc', marginBottom: '10px', fontSize: '14px' } }));
+        
+        const fileInput = el('input', { style: { display: 'block', marginBottom: '12px', color: '#fff', maxWidth: '100%' } });
+        fileInput.type = 'file';
+        fileInput.accept = '.json';
+        fileInput.setAttribute('aria-label', '上传复检报告签名封装');
+        
+        const submitBtn = el('button', { text: '明确确认上传', style: { background: '#005f5f', color: '#fff', padding: '6px 12px', cursor: 'pointer', border: 'none', borderRadius: '4px' } });
+        if (INSPECTION?.isFetching) {
+          submitBtn.disabled = true;
+          submitBtn.innerText = '正在处理中...';
+        }
+        
+        submitBtn.addEventListener('click', async () => {
+          if (submitBtn.disabled) return;
+          const file = fileInput.files?.[0];
+          if (!file) return showToast('请先选择文件');
+          if (file.size > 1390000) return showToast('文件超限 (限制 1.39MB)');
+          
+          submitBtn.disabled = true;
+          submitBtn.innerText = '正在处理中...';
+          const snapCase = STATE.caseId;
+          const snapActor = SESSION.actor;
+          
+          try {
+            const textContent = await file.text();
+            
+            if (
+              !document.querySelector('#inspection-drawer[open]') ||
+              STATE.isHistoryMode ||
+              STATE.caseId !== snapCase ||
+              SESSION.actor !== snapActor
+            ) {
+              return;
+            }
+
+            const payload = JSON.parse(textContent);
+            if (!payload.claims || !payload.signature_b64 || !payload.pdf_b64) {
+              throw new Error('无效的文件格式: 缺少必要封装字段');
+            }
+            
+            await doInsAction('/report', payload);
+          } catch (err) {
+            if (err.name === 'SyntaxError') {
+              showToast('文件解析失败: 非法的JSON格式');
+            } else if (err.message) {
+              showToast(err.message);
+            }
+            submitBtn.disabled = false;
+            submitBtn.innerText = '明确确认上传';
+          }
+        });
+        
+        wrap.appendChild(fileInput);
+        wrap.appendChild(submitBtn);
+        area.appendChild(wrap);
+      } else {
+        area.appendChild(el('div', { text: '等待采购提交...', style: { color: '#888', fontStyle: 'italic', marginTop: '12px' } }));
+      }
+    } else if (order.status === 'delivered' && order.report?.document_sha256) {
+      const report = order.report;
+      const wrap = el('div', { style: { background: '#1c1c1c', padding: '16px', borderRadius: '6px', width: '100%', boxSizing: 'border-box', marginTop: '12px' } });
+      wrap.appendChild(el('div', { text: `报告号: ${report.report_id || '未定'} | 样品数量: ${report.sample_ids?.length || 0} 件`, style: { color: '#eaeaea', marginBottom: '6px', fontWeight: 'bold' } }));
+      wrap.appendChild(el('div', { text: '⚠️ 明确结论仅适用送检样品', style: { color: '#aaa', fontSize: '12px', marginBottom: '14px' } }));
+      
+      const pdfLink = el('a', { text: '📄 下载 PDF 原件', style: { color: 'var(--teal)', textDecoration: 'underline', display: 'block', marginBottom: '10px' } });
+      pdfLink.href = `/api/cases/${STATE.caseId}/inspection/report`;
+      pdfLink.setAttribute('download', '');
+      pdfLink.tabIndex = 0;
+      
+      const proofLink = el('a', { text: '🔐 下载验签材料', style: { color: 'var(--teal)', textDecoration: 'underline', display: 'block' } });
+      proofLink.href = `/api/cases/${STATE.caseId}/inspection/report/proof`;
+      proofLink.setAttribute('download', '');
+      proofLink.tabIndex = 0;
+      
+      wrap.appendChild(pdfLink);
+      wrap.appendChild(proofLink);
+      area.appendChild(wrap);
+    }
+  };
+})();
+
+(function() {
+    let _metricsBtn = null;
+    let _metricsDialog = null;
+    let _fetchToken = null;
+    let _lastActiveElement = null;
+    let _lastData = null;
+
+    const formatAmt = (cents) => cents == null ? '¥--' : (cents / 100).toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' });
+
+    if (typeof bindSession === 'function') {
+        const _baseBind = bindSession;
+        bindSession = function(data) {
+            _baseBind(data);
+            initMetricsEntry();
+        };
+    }
+
+    if (typeof handleLogoutLocal === 'function') {
+        const _baseLogout = handleLogoutLocal;
+        handleLogoutLocal = function() {
+            _baseLogout();
+            unmountMetrics();
+        };
+    }
+
+    function initMetricsEntry() {
+        unmountMetrics();
+        if (!SESSION.actor || !['buyer', 'finance'].includes(SESSION.actor.role)) return;
+
+        const targetContainer = document.querySelector('.top-bar > div:last-child');
+        if (!targetContainer) return;
+
+        _metricsBtn = el('button', { className: 'btn-outline', text: '运营指标' });
+        _metricsBtn.style.padding = '0.4rem 0.75rem';
+        _metricsBtn.style.fontSize = '0.85rem';
+        _metricsBtn.addEventListener('click', openMetricsDialog);
+        
+        targetContainer.insertBefore(_metricsBtn, targetContainer.firstChild);
+    }
+
+    function unmountMetrics() {
+        _fetchToken = null;
+        _lastData = null;
+        if (_metricsBtn && _metricsBtn.parentNode) _metricsBtn.parentNode.removeChild(_metricsBtn);
+        if (_metricsDialog && _metricsDialog.parentNode) _metricsDialog.parentNode.removeChild(_metricsDialog);
+        _metricsBtn = null;
+        _metricsDialog = null;
+    }
+
+    function openMetricsDialog() {
+        _lastActiveElement = document.activeElement;
+        
+        if (!_metricsDialog) {
+            _metricsDialog = el('dialog', { id: 'metrics-drawer' });
+            _metricsDialog.setAttribute('aria-labelledby', 'metrics-drawer-title');
+            _metricsDialog.style.width = '100vw';
+            _metricsDialog.style.maxWidth = '800px';
+            _metricsDialog.style.padding = '0';
+            _metricsDialog.style.maxHeight = '90vh';
+            _metricsDialog.style.border = '1px solid var(--ink-border)';
+            _metricsDialog.style.borderRadius = '8px';
+
+            const header = el('div', { className: 'dialog-header' });
+            header.style.margin = '0';
+            header.style.padding = '1.25rem 1.5rem';
+            header.style.position = 'sticky';
+            header.style.top = '0';
+            header.style.background = 'var(--ink-surface)';
+            header.style.zIndex = '10';
+            header.style.display = 'flex';
+            header.style.flexWrap = 'wrap';
+            header.style.gap = '1rem';
+            header.style.alignItems = 'center';
+
+            const title = el('h2', { text: '系统运营指标', id: 'metrics-drawer-title' });
+            title.style.fontSize = '1.1rem';
+            title.style.fontWeight = '500';
+            title.style.margin = '0';
+
+            const actions = el('div', { style: { display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' } });
+            
+            const loaderIndicator = el('span', { text: '同步中...', className: 'meta-text', id: 'metrics-sync-lbl' });
+            loaderIndicator.style.display = 'none';
+            loaderIndicator.style.color = 'var(--amber)';
+
+            const btnRefresh = el('button', { text: '刷新指标' });
+            btnRefresh.style.color = 'var(--teal)';
+            btnRefresh.style.fontSize = '0.9rem';
+            btnRefresh.addEventListener('click', loadMetricsData);
+
+            const btnClose = el('button', { text: '关闭 [X]' });
+            btnClose.style.color = 'var(--text-muted)';
+            btnClose.style.fontSize = '0.9rem';
+            btnClose.addEventListener('click', closeMetricsDialog);
+
+            actions.appendChild(loaderIndicator);
+            actions.appendChild(btnRefresh);
+            actions.appendChild(btnClose);
+            header.appendChild(title);
+            header.appendChild(actions);
+
+            const body = el('div', { id: 'metrics-body' });
+            body.style.padding = '1.5rem';
+            body.style.overflowY = 'auto';
+            body.style.flex = '1';
+
+            _metricsDialog.appendChild(header);
+            _metricsDialog.appendChild(body);
+
+            _metricsDialog.addEventListener('cancel', (e) => {
+                e.preventDefault();
+                closeMetricsDialog();
+            });
+
+            document.body.appendChild(_metricsDialog);
+        }
+        
+        _metricsDialog.showModal();
+        loadMetricsData();
+    }
+
+    function closeMetricsDialog() {
+        _fetchToken = null; 
+        if (_metricsDialog && _metricsDialog.hasAttribute('open')) _metricsDialog.close();
+        if (_lastActiveElement) _lastActiveElement.focus();
+    }
+
+    async function loadMetricsData() {
+        const currentToken = Symbol();
+        _fetchToken = currentToken;
+        
+        const loader = document.getElementById('metrics-sync-lbl');
+        const body = document.getElementById('metrics-body');
+        if (loader) loader.style.display = 'inline-block';
+
+        try {
+            const data = await fetchApi('/api/operations/metrics');
+            if (_fetchToken !== currentToken) return;
+            _lastData = data;
+            renderMetrics(data, body);
+        } catch (e) {
+            if (_fetchToken !== currentToken) return;
+            if (!_lastData) {
+                body.innerHTML = '';
+                const errBox = el('div', { text: `无法获取指标: ${e.message}`, className: 'meta-text' });
+                errBox.style.color = 'var(--red)';
+                body.appendChild(errBox);
+            } else {
+                const toast = document.getElementById('toast');
+                if (toast) {
+                    document.getElementById('toast-msg').textContent = `指标刷新失败: ${e.message}`;
+                    toast.className = 'show';
+                    toast.style.borderLeft = '4px solid var(--red)';
+                    setTimeout(() => { toast.className = ''; }, 4000);
+                }
+            }
+        } finally {
+            if (_fetchToken === currentToken && loader) loader.style.display = 'none';
+        }
+    }
+
+    function buildStatBlock(label, valText) {
+        const wrap = el('div', {});
+        wrap.style.flex = '1 1 150px';
+        wrap.style.minWidth = '0';
+        
+        const lbl = el('div', { text: label, className: 'meta-text' });
+        lbl.style.marginBottom = '0.25rem';
+        
+        const valEl = el('div', { text: valText });
+        valEl.style.fontSize = '1.1rem';
+        valEl.style.fontWeight = '500';
+        valEl.style.color = 'var(--text-warm)';
+        valEl.style.wordBreak = 'break-all';
+
+        wrap.appendChild(lbl);
+        wrap.appendChild(valEl);
+        return wrap;
+    }
+
+    function buildSection(titleText) {
+        const section = el('div', { className: 'inspection-card' });
+        section.style.padding = '1.25rem';
+        section.style.marginBottom = '1.25rem';
+        section.style.borderLeft = '2px solid var(--ink-border)';
+        
+        const title = el('div', { text: titleText });
+        title.style.fontSize = '0.85rem';
+        title.style.color = 'var(--text-muted)';
+        title.style.marginBottom = '1rem';
+        title.style.textTransform = 'uppercase';
+        title.style.letterSpacing = '0.05em';
+        
+        const grid = el('div', {});
+        grid.style.display = 'flex';
+        grid.style.flexWrap = 'wrap';
+        grid.style.gap = '1.25rem';
+        
+        section.appendChild(title);
+        section.appendChild(grid);
+        return { section, grid };
+    }
+
+    function renderMetrics(data, container) {
+        container.innerHTML = '';
+
+        const timeRow = el('div', { className: 'meta-text' });
+        timeRow.style.textAlign = 'right';
+        timeRow.style.marginBottom = '1rem';
+        const snapshotStr = data.snapshot_at ? new Date(data.snapshot_at).toLocaleString() : new Date().toLocaleString();
+        timeRow.textContent = `读数时间: ${snapshotStr}`;
+        container.appendChild(timeRow);
+
+        // 1. 模拟异常闭环 (Hero)
+        const rec = data.recovery || {};
+        const eligible = rec.eligible_cases || 0;
+        const closed = rec.closed_with_signed_pdf || 0;
+        
+        const heroSection = el('div', { className: 'inspection-card' });
+        heroSection.style.padding = '1.5rem';
+        heroSection.style.marginBottom = '1.25rem';
+        heroSection.style.borderLeft = '4px solid var(--blue)';
+        heroSection.style.background = 'rgba(59, 130, 246, 0.05)';
+
+        const heroTitle = el('div', { text: '模拟异常闭环' });
+        heroTitle.style.fontSize = '0.85rem';
+        heroTitle.style.color = 'var(--text-muted)';
+        heroTitle.style.marginBottom = '0.5rem';
+
+        const heroVal = el('div', { text: eligible === 0 ? '暂无演练样本' : `${closed} / ${eligible}` });
+        heroVal.style.fontSize = '2rem';
+        heroVal.style.fontWeight = '300';
+        heroVal.style.color = 'var(--text-warm)';
+        heroVal.style.marginBottom = '0.5rem';
+
+        const nsLabel = el('div', { text: '生产北极星 · 待试点实测', className: 'meta-text' });
+        nsLabel.style.color = 'var(--blue)';
+
+        heroSection.appendChild(heroTitle);
+        heroSection.appendChild(heroVal);
+        heroSection.appendChild(nsLabel);
+        container.appendChild(heroSection);
+
+        // 2. 护栏体系与资金流转
+        const stale = data.stale_approval || {};
+        const norm = data.normal_release || {};
+        const ins = data.inspection || {};
+        const recon = data.reconciliation || {};
+
+        const sGuard = buildSection('运行状态护栏');
+        sGuard.grid.appendChild(buildStatBlock('旧审批拦截 (笔数)', `${stale.blocked_cases || 0} 案`));
+        sGuard.grid.appendChild(buildStatBlock('旧审批拦截 (金额)', formatAmt(stale.blocked_minor)));
+        sGuard.grid.appendChild(buildStatBlock('正常模拟放行', `${norm.released_cases || 0} 案`));
+        sGuard.grid.appendChild(buildStatBlock('放行后待对账', `${recon.cases || 0} 案 (${formatAmt(recon.released_minor)})`));
+        container.appendChild(sGuard.section);
+
+        const sIns = buildSection('复检服务追踪');
+        sIns.grid.appendChild(buildStatBlock('复检已确认金额', formatAmt(ins.confirmed_minor)));
+        sIns.grid.appendChild(buildStatBlock('签名报告交付', `${ins.delivered_orders || 0} 份`));
+        sIns.grid.appendChild(buildStatBlock('重复交易引用', `${ins.duplicate_trade_references || 0} / ${ins.audited_trade_references || 0} (已审计)`));
+        container.appendChild(sIns.section);
+
+        // 3. 案卷列表
+        const cases = data.cases || [];
+        if (cases.length === 0) {
+            container.appendChild(el('div', { text: '暂无案卷记录', className: 'meta-text' }));
+            return;
+        }
+
+        const caseListTitle = el('div', { text: '案卷抽样' });
+        caseListTitle.style.fontSize = '0.85rem';
+        caseListTitle.style.color = 'var(--text-muted)';
+        caseListTitle.style.margin = '2rem 0 1rem 0';
+        caseListTitle.style.paddingTop = '1rem';
+        caseListTitle.style.borderTop = '1px dashed var(--ink-border)';
+        container.appendChild(caseListTitle);
+
+        cases.forEach(c => {
+            const row = el('div', {});
+            row.style.display = 'flex';
+            row.style.flexWrap = 'wrap';
+            row.style.gap = '1rem';
+            row.style.alignItems = 'center';
+            row.style.padding = '1rem';
+            row.style.background = 'var(--ink-base)';
+            row.style.border = '1px solid var(--ink-border)';
+            row.style.borderRadius = '6px';
+            row.style.marginBottom = '0.75rem';
+
+            const infoBox = el('div', {});
+            infoBox.style.flex = '1 1 200px';
+            infoBox.style.minWidth = '0';
+            
+            const idLabel = el('div', { text: c.case_id });
+            idLabel.style.fontWeight = '500';
+            idLabel.style.color = 'var(--teal)';
+            idLabel.style.marginBottom = '0.25rem';
+            
+            const scenarioMap = { 'normal': '正常', 'exception': '异常' };
+            const scText = scenarioMap[c.scenario] || c.scenario || '--';
+            const scLabel = el('div', { text: `${scText} | v${c.revision || '0'}`, className: 'meta-text' });
+            infoBox.appendChild(idLabel);
+            infoBox.appendChild(scLabel);
+
+            const statBox = el('div', {});
+            statBox.style.flex = '2 1 250px';
+            statBox.style.display = 'flex';
+            statBox.style.flexWrap = 'wrap';
+            statBox.style.gap = '1rem';
+
+            let finState = '门禁待决';
+            if (c.stale_blocked_minor > 0) finState = `拦截 ${formatAmt(c.stale_blocked_minor)}`;
+            else if (c.release_minor > 0) finState = `放行 ${formatAmt(c.release_minor)}`;
+            statBox.appendChild(buildStatBlock('资金状态', finState));
+
+            let insState = '--';
+            if (c.signed_pdf_delivered) insState = '签名报告已交付';
+            else if (c.inspection_paid_minor > 0) insState = `已确认 ${formatAmt(c.inspection_paid_minor)} · 待报告`;
+            statBox.appendChild(buildStatBlock('复检状态', insState));
+
+            const actBox = el('div', {});
+            actBox.style.flex = '0 0 auto';
+            const btnOpen = el('button', { className: 'btn-outline', text: '打开案卷' });
+            btnOpen.setAttribute('aria-label', `打开案卷 ${c.case_id}`);
+            btnOpen.style.padding = '0.4rem 0.8rem';
+            btnOpen.style.fontSize = '0.85rem';
+            
+            btnOpen.addEventListener('click', () => {
+                if (!SESSION.cases.includes(c.case_id)) {
+                    const toast = document.getElementById('toast');
+                    if (toast) {
+                        document.getElementById('toast-msg').textContent = '[越权] 无此案卷操作权限';
+                        toast.className = 'show';
+                        toast.style.borderLeft = '4px solid var(--red)';
+                        setTimeout(() => { toast.className = ''; }, 4000);
+                    }
+                    return;
+                }
+                closeMetricsDialog();
+                loadCase(c.case_id);
+            });
+            actBox.appendChild(btnOpen);
+
+            row.appendChild(infoBox);
+            row.appendChild(statBox);
+            row.appendChild(actBox);
+            container.appendChild(row);
+        });
+    }
+})();
+</script>
+</body>
+</html>
