@@ -1,0 +1,1584 @@
+{
+  "sandbox_status": {
+    "mode": "local_contract_simulation",
+    "sandbox_gateway": "https://openapi-sandbox.dl.alipaydev.com/gateway.do",
+    "live_gateway": "https://openapi.alipay.com/gateway.do",
+    "alipay_sdk_installed": false,
+    "alipay_sdk_version": null,
+    "worker_present": true,
+    "sign_type": "RSA2",
+    "supported_methods": {
+      "authorization": "alipay.user.agreement.delegation.apply",
+      "grant_query": "alipay.user.agreement.delegation.query",
+      "cancel": "alipay.user.agreement.delegation.cancel",
+      "prepay": "alipay.trade.order.prepay",
+      "pay": "alipay.trade.agent.delegation.pay",
+      "trade_query": "alipay.trade.query",
+      "refund": "alipay.trade.refund",
+      "refund_query": "alipay.trade.fastpay.refund.query",
+      "page_pay": "alipay.trade.page.pay"
+    },
+    "configured_env_vars": [],
+    "missing_env_vars": [
+      "CHAINSHIFT_ALIPAY_APP_ID",
+      "CHAINSHIFT_ALIPAY_SELLER_ID",
+      "CHAINSHIFT_ALIPAY_PRIVATE_KEY_FILE",
+      "CHAINSHIFT_ALIPAY_PUBLIC_KEY_FILE",
+      "CHAINSHIFT_ALIPAY_RETURN_URL"
+    ],
+    "note": "官方 alipay-sdk RSA2 契约适配器已就绪并通过离线签名核验；填入个人支付宝沙箱环境变量后即可无缝切换至官方沙箱网关。"
+  },
+  "SIM-PO-9201_initial": {
+    "case_id": "SIM-PO-9201",
+    "revision": 1,
+    "is_current": true,
+    "mode": "simulation",
+    "currency": "CNY",
+    "as_of": "2026-11-24T09:30:00+08:00",
+    "evidence_fingerprint": "09f5202acdf2e39a4f68603093f7170192d34209f999b7470c8781fb6496e804",
+    "attestations_fingerprint": "80d30139a7d5efd746da15519d58161f101737f10b78633eba3704eea5c0b9ca",
+    "timing": null,
+    "warehouse_signature": null,
+    "warehouse_signature_required": false,
+    "decision": {
+      "status": "review_required",
+      "invoice_minor": 1000000000,
+      "reviewable_minor": 700000000,
+      "disputed_minor": 0,
+      "verified_prepayment_minor": 300000000,
+      "unapplied_prepayment_minor": 0,
+      "blockers": []
+    },
+    "payout": {
+      "status": "approved",
+      "approval_id": "SIM-AP-APPROVAL-d5ee3ae0a1180fb0eb84ada36dc2f7f4",
+      "amount_minor": 700000000,
+      "receipt_id": null,
+      "requires_reconciliation": false
+    },
+    "intake": [],
+    "timeline": [
+      {
+        "event_id": "PO",
+        "kind": "purchase_order",
+        "observed_at": "2026-11-24T09:00:00+08:00",
+        "revision": 1,
+        "issuer": "sim-purchasing",
+        "reason_code": null,
+        "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+        "actor": null
+      },
+      {
+        "event_id": "INV",
+        "kind": "invoice",
+        "observed_at": "2026-11-24T09:01:00+08:00",
+        "revision": 1,
+        "issuer": "sim-supplier",
+        "reason_code": null,
+        "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+        "actor": null
+      },
+      {
+        "event_id": "BANK",
+        "kind": "verified_prepayment",
+        "observed_at": "2026-11-24T09:02:00+08:00",
+        "revision": 1,
+        "issuer": "sim-bank",
+        "reason_code": null,
+        "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+        "actor": null
+      },
+      {
+        "event_id": "GRN-9201",
+        "kind": "accepted_receipt",
+        "observed_at": "2026-11-24T09:10:00+08:00",
+        "revision": 1,
+        "issuer": "sim-warehouse",
+        "reason_code": null,
+        "evidence_ref": "f284e40721cb945867d945e3742d246352f16d6b2f2e17a6066ec0fd1e85c0a0",
+        "actor": null
+      },
+      {
+        "event_id": "SIM-AP-APPROVAL-d5ee3ae0a1180fb0eb84ada36dc2f7f4",
+        "kind": "模拟审批",
+        "observed_at": "2026-11-24T09:30:00+08:00",
+        "revision": 1,
+        "issuer": "sim-finance",
+        "reason_code": null,
+        "actor": null,
+        "evidence_ref": "09f5202acdf2e39a4f68603093f7170192d34209f999b7470c8781fb6496e804"
+      }
+    ]
+  },
+  "SIM-PO-9201_released": {
+    "status": 200,
+    "body": {
+      "case_id": "SIM-PO-9201",
+      "revision": 1,
+      "is_current": true,
+      "mode": "simulation",
+      "currency": "CNY",
+      "as_of": "2026-11-24T09:30:00+08:00",
+      "evidence_fingerprint": "09f5202acdf2e39a4f68603093f7170192d34209f999b7470c8781fb6496e804",
+      "attestations_fingerprint": "80d30139a7d5efd746da15519d58161f101737f10b78633eba3704eea5c0b9ca",
+      "timing": null,
+      "warehouse_signature": null,
+      "warehouse_signature_required": false,
+      "decision": {
+        "status": "review_required",
+        "invoice_minor": 1000000000,
+        "reviewable_minor": 700000000,
+        "disputed_minor": 0,
+        "verified_prepayment_minor": 300000000,
+        "unapplied_prepayment_minor": 0,
+        "blockers": []
+      },
+      "payout": {
+        "status": "mock_released",
+        "approval_id": "SIM-AP-APPROVAL-d5ee3ae0a1180fb0eb84ada36dc2f7f4",
+        "amount_minor": 700000000,
+        "receipt_id": "RELEASE-9201",
+        "requires_reconciliation": false
+      },
+      "intake": [],
+      "timeline": [
+        {
+          "event_id": "PO",
+          "kind": "purchase_order",
+          "observed_at": "2026-11-24T09:00:00+08:00",
+          "revision": 1,
+          "issuer": "sim-purchasing",
+          "reason_code": null,
+          "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+          "actor": null
+        },
+        {
+          "event_id": "INV",
+          "kind": "invoice",
+          "observed_at": "2026-11-24T09:01:00+08:00",
+          "revision": 1,
+          "issuer": "sim-supplier",
+          "reason_code": null,
+          "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+          "actor": null
+        },
+        {
+          "event_id": "BANK",
+          "kind": "verified_prepayment",
+          "observed_at": "2026-11-24T09:02:00+08:00",
+          "revision": 1,
+          "issuer": "sim-bank",
+          "reason_code": null,
+          "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+          "actor": null
+        },
+        {
+          "event_id": "GRN-9201",
+          "kind": "accepted_receipt",
+          "observed_at": "2026-11-24T09:10:00+08:00",
+          "revision": 1,
+          "issuer": "sim-warehouse",
+          "reason_code": null,
+          "evidence_ref": "f284e40721cb945867d945e3742d246352f16d6b2f2e17a6066ec0fd1e85c0a0",
+          "actor": null
+        },
+        {
+          "event_id": "SIM-AP-APPROVAL-d5ee3ae0a1180fb0eb84ada36dc2f7f4",
+          "kind": "模拟审批",
+          "observed_at": "2026-11-24T09:30:00+08:00",
+          "revision": 1,
+          "issuer": "sim-finance",
+          "reason_code": null,
+          "actor": null,
+          "evidence_ref": "09f5202acdf2e39a4f68603093f7170192d34209f999b7470c8781fb6496e804"
+        },
+        {
+          "event_id": "RELEASE-9201",
+          "kind": "模拟放行回执",
+          "observed_at": "2026-11-30T02:18:17.475054+00:00",
+          "revision": 1,
+          "issuer": "模拟付款通道",
+          "reason_code": null,
+          "actor": null,
+          "evidence_ref": "09f5202acdf2e39a4f68603093f7170192d34209f999b7470c8781fb6496e804"
+        }
+      ]
+    }
+  },
+  "SIM-PO-9202_initial": {
+    "case_id": "SIM-PO-9202",
+    "revision": 1,
+    "is_current": true,
+    "mode": "simulation",
+    "currency": "CNY",
+    "as_of": "2026-11-24T09:30:00+08:00",
+    "evidence_fingerprint": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640",
+    "attestations_fingerprint": "61abb9a231e5b71753c5dde2e5b317cc38f50508d2fcb0f23730d24da56a04fa",
+    "timing": null,
+    "warehouse_signature": null,
+    "warehouse_signature_required": false,
+    "decision": {
+      "status": "partial_review_required",
+      "invoice_minor": 1000000000,
+      "reviewable_minor": 100000000,
+      "disputed_minor": 600000000,
+      "verified_prepayment_minor": 300000000,
+      "unapplied_prepayment_minor": 0,
+      "blockers": []
+    },
+    "payout": {
+      "status": "approved",
+      "approval_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+      "amount_minor": 100000000,
+      "receipt_id": null,
+      "requires_reconciliation": false
+    },
+    "intake": [],
+    "timeline": [
+      {
+        "event_id": "PO",
+        "kind": "purchase_order",
+        "observed_at": "2026-11-24T09:00:00+08:00",
+        "revision": 1,
+        "issuer": "sim-purchasing",
+        "reason_code": null,
+        "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+        "actor": null
+      },
+      {
+        "event_id": "INV",
+        "kind": "invoice",
+        "observed_at": "2026-11-24T09:01:00+08:00",
+        "revision": 1,
+        "issuer": "sim-supplier",
+        "reason_code": null,
+        "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+        "actor": null
+      },
+      {
+        "event_id": "BANK",
+        "kind": "verified_prepayment",
+        "observed_at": "2026-11-24T09:02:00+08:00",
+        "revision": 1,
+        "issuer": "sim-bank",
+        "reason_code": null,
+        "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+        "actor": null
+      },
+      {
+        "event_id": "GRN-9202",
+        "kind": "accepted_receipt",
+        "observed_at": "2026-11-24T09:10:00+08:00",
+        "revision": 1,
+        "issuer": "sim-warehouse",
+        "reason_code": null,
+        "evidence_ref": "9819c7c113cff5a52a8a8bedbe8b3014928b1936b23cd47544f241084c929cf6",
+        "actor": null
+      },
+      {
+        "event_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+        "kind": "模拟审批",
+        "observed_at": "2026-11-24T09:30:00+08:00",
+        "revision": 1,
+        "issuer": "sim-finance",
+        "reason_code": null,
+        "actor": null,
+        "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+      }
+    ]
+  },
+  "SIM-PO-9202_extracted": {
+    "status": 200,
+    "body": {
+      "case_id": "SIM-PO-9202",
+      "revision": 1,
+      "is_current": true,
+      "mode": "simulation",
+      "currency": "CNY",
+      "as_of": "2026-11-24T09:30:00+08:00",
+      "evidence_fingerprint": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640",
+      "attestations_fingerprint": "61abb9a231e5b71753c5dde2e5b317cc38f50508d2fcb0f23730d24da56a04fa",
+      "timing": null,
+      "warehouse_signature": null,
+      "warehouse_signature_required": false,
+      "decision": {
+        "status": "partial_review_required",
+        "invoice_minor": 1000000000,
+        "reviewable_minor": 100000000,
+        "disputed_minor": 600000000,
+        "verified_prepayment_minor": 300000000,
+        "unapplied_prepayment_minor": 0,
+        "blockers": []
+      },
+      "payout": {
+        "status": "approved",
+        "approval_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+        "amount_minor": 100000000,
+        "receipt_id": null,
+        "requires_reconciliation": false
+      },
+      "intake": [
+        {
+          "batch": "WX7-24B",
+          "candidate_id": "DRAFT-1d7426349782bf86",
+          "conflict_reason": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+          "created_at": "2026-11-30T02:18:17.497126+00:00",
+          "created_by": null,
+          "locator": "warehouse-reinspection.pdf · 第 1 页第 4 行",
+          "model_elapsed_ms": 3,
+          "order_line": "0010",
+          "packet_digests": {
+            "adjacent-lot.eml": "401a8598b17b1d046103a01ae8752682ea126a3a97c783517aa369fcb2bf71e6",
+            "warehouse-register.csv": "767778866b674a09c3ed719a6d9ad5e44c0c8ad6f42ccc9e3b72b86bd44b424a",
+            "warehouse-reinspection.pdf": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+          },
+          "quantity": 40,
+          "quote": "Final disposition: rescind the prior acceptance of 40 units.",
+          "receipt_id": "GRN-9202",
+          "received_at": "2026-11-30T02:18:17.496867+00:00",
+          "signed_event_id": null,
+          "source_ref": "warehouse-reinspection.pdf",
+          "source_sha256": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf",
+          "status": "draft"
+        }
+      ],
+      "timeline": [
+        {
+          "event_id": "PO",
+          "kind": "purchase_order",
+          "observed_at": "2026-11-24T09:00:00+08:00",
+          "revision": 1,
+          "issuer": "sim-purchasing",
+          "reason_code": null,
+          "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+          "actor": null
+        },
+        {
+          "event_id": "INV",
+          "kind": "invoice",
+          "observed_at": "2026-11-24T09:01:00+08:00",
+          "revision": 1,
+          "issuer": "sim-supplier",
+          "reason_code": null,
+          "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+          "actor": null
+        },
+        {
+          "event_id": "BANK",
+          "kind": "verified_prepayment",
+          "observed_at": "2026-11-24T09:02:00+08:00",
+          "revision": 1,
+          "issuer": "sim-bank",
+          "reason_code": null,
+          "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+          "actor": null
+        },
+        {
+          "event_id": "GRN-9202",
+          "kind": "accepted_receipt",
+          "observed_at": "2026-11-24T09:10:00+08:00",
+          "revision": 1,
+          "issuer": "sim-warehouse",
+          "reason_code": null,
+          "evidence_ref": "9819c7c113cff5a52a8a8bedbe8b3014928b1936b23cd47544f241084c929cf6",
+          "actor": null
+        },
+        {
+          "event_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+          "kind": "模拟审批",
+          "observed_at": "2026-11-24T09:30:00+08:00",
+          "revision": 1,
+          "issuer": "sim-finance",
+          "reason_code": null,
+          "actor": null,
+          "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+        },
+        {
+          "event_id": "DRAFT-1d7426349782bf86",
+          "kind": "Agent 取证",
+          "observed_at": "2026-11-30T02:18:17.497126+00:00",
+          "revision": 1,
+          "issuer": "qwen3:8b",
+          "actor": null,
+          "reason_code": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+          "evidence_ref": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+        }
+      ]
+    }
+  },
+  "SIM-PO-9202_issued": {
+    "status": 200,
+    "body": {
+      "case_id": "SIM-PO-9202",
+      "revision": 2,
+      "is_current": true,
+      "mode": "simulation",
+      "currency": "CNY",
+      "as_of": "2026-11-24T09:36:00+08:00",
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "timing": {
+        "commit_at": "2026-11-30T02:18:17.606215+00:00",
+        "model_elapsed_ms": 3,
+        "revision": 2,
+        "signed_intake_to_commit_ms": 57
+      },
+      "warehouse_signature": null,
+      "warehouse_signature_required": false,
+      "decision": {
+        "status": "held",
+        "invoice_minor": 1000000000,
+        "reviewable_minor": 0,
+        "disputed_minor": 1000000000,
+        "verified_prepayment_minor": 300000000,
+        "unapplied_prepayment_minor": 300000000,
+        "blockers": [
+          "no_current_accepted_quantity"
+        ]
+      },
+      "payout": {
+        "status": "blocked",
+        "approval_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+        "amount_minor": 100000000,
+        "receipt_id": null,
+        "requires_reconciliation": false
+      },
+      "intake": [
+        {
+          "batch": "WX7-24B",
+          "candidate_id": "DRAFT-1d7426349782bf86",
+          "conflict_reason": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+          "created_at": "2026-11-30T02:18:17.497126+00:00",
+          "created_by": null,
+          "locator": "warehouse-reinspection.pdf · 第 1 页第 4 行",
+          "model_elapsed_ms": 3,
+          "order_line": "0010",
+          "packet_digests": {
+            "adjacent-lot.eml": "401a8598b17b1d046103a01ae8752682ea126a3a97c783517aa369fcb2bf71e6",
+            "warehouse-register.csv": "767778866b674a09c3ed719a6d9ad5e44c0c8ad6f42ccc9e3b72b86bd44b424a",
+            "warehouse-reinspection.pdf": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+          },
+          "quantity": 40,
+          "quote": "Final disposition: rescind the prior acceptance of 40 units.",
+          "receipt_id": "GRN-9202",
+          "received_at": "2026-11-30T02:18:17.496867+00:00",
+          "signed_event_id": "REV-9202",
+          "source_ref": "warehouse-reinspection.pdf",
+          "source_sha256": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf",
+          "status": "signed"
+        }
+      ],
+      "timeline": [
+        {
+          "event_id": "PO",
+          "kind": "purchase_order",
+          "observed_at": "2026-11-24T09:00:00+08:00",
+          "revision": 1,
+          "issuer": "sim-purchasing",
+          "reason_code": null,
+          "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+          "actor": null
+        },
+        {
+          "event_id": "INV",
+          "kind": "invoice",
+          "observed_at": "2026-11-24T09:01:00+08:00",
+          "revision": 1,
+          "issuer": "sim-supplier",
+          "reason_code": null,
+          "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+          "actor": null
+        },
+        {
+          "event_id": "BANK",
+          "kind": "verified_prepayment",
+          "observed_at": "2026-11-24T09:02:00+08:00",
+          "revision": 1,
+          "issuer": "sim-bank",
+          "reason_code": null,
+          "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+          "actor": null
+        },
+        {
+          "event_id": "GRN-9202",
+          "kind": "accepted_receipt",
+          "observed_at": "2026-11-24T09:10:00+08:00",
+          "revision": 1,
+          "issuer": "sim-warehouse",
+          "reason_code": null,
+          "evidence_ref": "9819c7c113cff5a52a8a8bedbe8b3014928b1936b23cd47544f241084c929cf6",
+          "actor": null
+        },
+        {
+          "event_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+          "kind": "模拟审批",
+          "observed_at": "2026-11-24T09:30:00+08:00",
+          "revision": 1,
+          "issuer": "sim-finance",
+          "reason_code": null,
+          "actor": null,
+          "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+        },
+        {
+          "event_id": "REV-9202",
+          "kind": "receipt_reversal",
+          "observed_at": "2026-11-24T09:35:00+08:00",
+          "revision": 2,
+          "issuer": "sim-warehouse",
+          "reason_code": null,
+          "evidence_ref": "dfc2f68e4066458532cc11706817be34897954700dc2be5ade1c9ce7be8512c2",
+          "actor": null
+        },
+        {
+          "event_id": "DRAFT-1d7426349782bf86",
+          "kind": "Agent 取证",
+          "observed_at": "2026-11-30T02:18:17.497126+00:00",
+          "revision": 1,
+          "issuer": "qwen3:8b",
+          "actor": null,
+          "reason_code": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+          "evidence_ref": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+        }
+      ]
+    }
+  },
+  "SIM-PO-9202_released": {
+    "status": 409,
+    "body": {
+      "code": "STALE_APPROVAL",
+      "message": "收货更正已入账，原付款审批失效",
+      "case": {
+        "case_id": "SIM-PO-9202",
+        "revision": 2,
+        "is_current": true,
+        "mode": "simulation",
+        "currency": "CNY",
+        "as_of": "2026-11-24T09:36:00+08:00",
+        "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+        "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+        "timing": {
+          "commit_at": "2026-11-30T02:18:17.606215+00:00",
+          "model_elapsed_ms": 3,
+          "revision": 2,
+          "signed_intake_to_commit_ms": 57
+        },
+        "warehouse_signature": null,
+        "warehouse_signature_required": false,
+        "decision": {
+          "status": "held",
+          "invoice_minor": 1000000000,
+          "reviewable_minor": 0,
+          "disputed_minor": 1000000000,
+          "verified_prepayment_minor": 300000000,
+          "unapplied_prepayment_minor": 300000000,
+          "blockers": [
+            "no_current_accepted_quantity"
+          ]
+        },
+        "payout": {
+          "status": "blocked",
+          "approval_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+          "amount_minor": 100000000,
+          "receipt_id": null,
+          "requires_reconciliation": false
+        },
+        "intake": [
+          {
+            "batch": "WX7-24B",
+            "candidate_id": "DRAFT-1d7426349782bf86",
+            "conflict_reason": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+            "created_at": "2026-11-30T02:18:17.497126+00:00",
+            "created_by": null,
+            "locator": "warehouse-reinspection.pdf · 第 1 页第 4 行",
+            "model_elapsed_ms": 3,
+            "order_line": "0010",
+            "packet_digests": {
+              "adjacent-lot.eml": "401a8598b17b1d046103a01ae8752682ea126a3a97c783517aa369fcb2bf71e6",
+              "warehouse-register.csv": "767778866b674a09c3ed719a6d9ad5e44c0c8ad6f42ccc9e3b72b86bd44b424a",
+              "warehouse-reinspection.pdf": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+            },
+            "quantity": 40,
+            "quote": "Final disposition: rescind the prior acceptance of 40 units.",
+            "receipt_id": "GRN-9202",
+            "received_at": "2026-11-30T02:18:17.496867+00:00",
+            "signed_event_id": "REV-9202",
+            "source_ref": "warehouse-reinspection.pdf",
+            "source_sha256": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf",
+            "status": "signed"
+          }
+        ],
+        "timeline": [
+          {
+            "event_id": "PO",
+            "kind": "purchase_order",
+            "observed_at": "2026-11-24T09:00:00+08:00",
+            "revision": 1,
+            "issuer": "sim-purchasing",
+            "reason_code": null,
+            "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+            "actor": null
+          },
+          {
+            "event_id": "INV",
+            "kind": "invoice",
+            "observed_at": "2026-11-24T09:01:00+08:00",
+            "revision": 1,
+            "issuer": "sim-supplier",
+            "reason_code": null,
+            "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+            "actor": null
+          },
+          {
+            "event_id": "BANK",
+            "kind": "verified_prepayment",
+            "observed_at": "2026-11-24T09:02:00+08:00",
+            "revision": 1,
+            "issuer": "sim-bank",
+            "reason_code": null,
+            "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+            "actor": null
+          },
+          {
+            "event_id": "GRN-9202",
+            "kind": "accepted_receipt",
+            "observed_at": "2026-11-24T09:10:00+08:00",
+            "revision": 1,
+            "issuer": "sim-warehouse",
+            "reason_code": null,
+            "evidence_ref": "9819c7c113cff5a52a8a8bedbe8b3014928b1936b23cd47544f241084c929cf6",
+            "actor": null
+          },
+          {
+            "event_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+            "kind": "模拟审批",
+            "observed_at": "2026-11-24T09:30:00+08:00",
+            "revision": 1,
+            "issuer": "sim-finance",
+            "reason_code": null,
+            "actor": null,
+            "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+          },
+          {
+            "event_id": "REV-9202",
+            "kind": "receipt_reversal",
+            "observed_at": "2026-11-24T09:35:00+08:00",
+            "revision": 2,
+            "issuer": "sim-warehouse",
+            "reason_code": null,
+            "evidence_ref": "dfc2f68e4066458532cc11706817be34897954700dc2be5ade1c9ce7be8512c2",
+            "actor": null
+          },
+          {
+            "event_id": "DRAFT-1d7426349782bf86",
+            "kind": "Agent 取证",
+            "observed_at": "2026-11-30T02:18:17.497126+00:00",
+            "revision": 1,
+            "issuer": "qwen3:8b",
+            "actor": null,
+            "reason_code": "供应商邮件提到其他批次 WX7-24C，本次处理 WX7-24B",
+            "evidence_ref": "da94bc1d8566242a8c19fd7c5ff9592443dac9522369b1cf63b4bee610dd48bf"
+          },
+          {
+            "event_id": "BLOCK-9202",
+            "kind": "旧审批拦截",
+            "observed_at": "2026-11-30T02:18:17.612138+00:00",
+            "revision": 2,
+            "issuer": "付款门禁",
+            "reason_code": "STALE_APPROVAL",
+            "actor": null,
+            "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+          }
+        ]
+      }
+    }
+  },
+  "SIM-PO-9202_rev1": {
+    "case_id": "SIM-PO-9202",
+    "revision": 1,
+    "is_current": false,
+    "mode": "simulation",
+    "currency": "CNY",
+    "as_of": "2026-11-24T09:30:00+08:00",
+    "evidence_fingerprint": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640",
+    "attestations_fingerprint": "61abb9a231e5b71753c5dde2e5b317cc38f50508d2fcb0f23730d24da56a04fa",
+    "timing": null,
+    "warehouse_signature": null,
+    "warehouse_signature_required": false,
+    "decision": {
+      "status": "partial_review_required",
+      "invoice_minor": 1000000000,
+      "reviewable_minor": 100000000,
+      "disputed_minor": 600000000,
+      "verified_prepayment_minor": 300000000,
+      "unapplied_prepayment_minor": 0,
+      "blockers": []
+    },
+    "payout": {
+      "status": "approved",
+      "approval_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+      "amount_minor": 100000000,
+      "receipt_id": null,
+      "requires_reconciliation": false
+    },
+    "intake": [],
+    "timeline": [
+      {
+        "event_id": "PO",
+        "kind": "purchase_order",
+        "observed_at": "2026-11-24T09:00:00+08:00",
+        "revision": 1,
+        "issuer": "sim-purchasing",
+        "reason_code": null,
+        "evidence_ref": "c044cfe3ec1ce927e7c8d6dbc5a2d8bab93e3ad4c44d014e167df3f28537c4e3",
+        "actor": null
+      },
+      {
+        "event_id": "INV",
+        "kind": "invoice",
+        "observed_at": "2026-11-24T09:01:00+08:00",
+        "revision": 1,
+        "issuer": "sim-supplier",
+        "reason_code": null,
+        "evidence_ref": "c5203c4da9d2d465e89085d21f8bec1c0f166e6608aabbe7dbf77c9c73729c3e",
+        "actor": null
+      },
+      {
+        "event_id": "BANK",
+        "kind": "verified_prepayment",
+        "observed_at": "2026-11-24T09:02:00+08:00",
+        "revision": 1,
+        "issuer": "sim-bank",
+        "reason_code": null,
+        "evidence_ref": "f0f7b0ce9bc449516c2be1d4b064be3ab7a43c6a09affd69ccbc58d488456dfc",
+        "actor": null
+      },
+      {
+        "event_id": "GRN-9202",
+        "kind": "accepted_receipt",
+        "observed_at": "2026-11-24T09:10:00+08:00",
+        "revision": 1,
+        "issuer": "sim-warehouse",
+        "reason_code": null,
+        "evidence_ref": "9819c7c113cff5a52a8a8bedbe8b3014928b1936b23cd47544f241084c929cf6",
+        "actor": null
+      },
+      {
+        "event_id": "SIM-AP-APPROVAL-b9fa18265d873090c1156357d5c6936e",
+        "kind": "模拟审批",
+        "observed_at": "2026-11-24T09:30:00+08:00",
+        "revision": 1,
+        "issuer": "sim-finance",
+        "reason_code": null,
+        "actor": null,
+        "evidence_ref": "4895067726cd05112813a2a5503a17295522da65eed39e4a99b2240ec28cc640"
+      }
+    ]
+  },
+  "ins_base": {
+    "mode": "simulation",
+    "quote": {
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "case_id": "SIM-PO-9202",
+      "service": "工业芯片第三方批次复检",
+      "batch": "WX7-24B",
+      "currency": "CNY",
+      "amount_minor": 99000
+    },
+    "order": null,
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": null
+  },
+  "ins_auth": {
+    "mode": "simulation",
+    "quote": {
+      "amount_minor": 99000,
+      "batch": "WX7-24B",
+      "case_id": "SIM-PO-9202",
+      "currency": "CNY",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "service": "工业芯片第三方批次复检"
+    },
+    "order": {
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "authorized_by": null,
+      "case_revision": 2,
+      "created_at": "2026-11-30T02:18:17.622117+00:00",
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "expires_at": "2026-11-30T02:28:17.622117+00:00",
+      "max_uses": 1,
+      "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+      "provider_contract": {
+        "agreement_no": "SIM-AGR-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "authorization_request_sha256": "9e9dcd979c9a39b8b9033df6e45dc1db014dd0c3c84874c1d8f10efcddfc0a31",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "expires_at": "2026-11-30T02:28:17.622117+00:00",
+        "external_delegation_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "grant_query_sha256": "1b03c08c032ea0eac2834f469352f8fad6cc41652d866d86ad3e155f346de6b7",
+        "method": "alipay.user.agreement.delegation.apply",
+        "mode": "local_contract_rehearsal",
+        "provider_validity_end_time": "2026-11-30 23:59:59",
+        "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+        "remaining_minor": 99000,
+        "remaining_times": 1,
+        "status": "NORMAL"
+      },
+      "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+      "quote_snapshot": {
+        "amount_minor": 99000,
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "currency": "CNY",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "quote_id": "SIM-LAB-QUOTE-9202",
+        "service": "工业芯片第三方批次复检"
+      },
+      "receipt": null,
+      "report": null,
+      "status": "authorized",
+      "uses": 0
+    },
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": null
+  },
+  "ins_exec": {
+    "mode": "simulation",
+    "quote": {
+      "amount_minor": 99000,
+      "batch": "WX7-24B",
+      "case_id": "SIM-PO-9202",
+      "currency": "CNY",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "service": "工业芯片第三方批次复检"
+    },
+    "order": {
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "authorized_by": null,
+      "case_revision": 2,
+      "created_at": "2026-11-30T02:18:17.622117+00:00",
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "executed_by": null,
+      "expires_at": "2026-11-30T02:28:17.622117+00:00",
+      "max_uses": 1,
+      "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+      "provider_contract": {
+        "agreement_no": "SIM-AGR-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "authorization_request_sha256": "9e9dcd979c9a39b8b9033df6e45dc1db014dd0c3c84874c1d8f10efcddfc0a31",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "expires_at": "2026-11-30T02:28:17.622117+00:00",
+        "external_delegation_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "grant_query_sha256": "1b03c08c032ea0eac2834f469352f8fad6cc41652d866d86ad3e155f346de6b7",
+        "method": "alipay.user.agreement.delegation.apply",
+        "mode": "local_contract_rehearsal",
+        "provider_validity_end_time": "2026-11-30 23:59:59",
+        "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+        "remaining_minor": 99000,
+        "remaining_times": 1,
+        "status": "NORMAL"
+      },
+      "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+      "quote_snapshot": {
+        "amount_minor": 99000,
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "currency": "CNY",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "quote_id": "SIM-LAB-QUOTE-9202",
+        "service": "工业芯片第三方批次复检"
+      },
+      "receipt": null,
+      "report": null,
+      "status": "payment_unknown",
+      "uses": 1
+    },
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": null
+  },
+  "ins_rec": {
+    "mode": "simulation",
+    "quote": {
+      "amount_minor": 99000,
+      "batch": "WX7-24B",
+      "case_id": "SIM-PO-9202",
+      "currency": "CNY",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "service": "工业芯片第三方批次复检"
+    },
+    "order": {
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "authorized_by": null,
+      "case_revision": 2,
+      "created_at": "2026-11-30T02:18:17.622117+00:00",
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "executed_by": null,
+      "expires_at": "2026-11-30T02:28:17.622117+00:00",
+      "fulfilled_by": null,
+      "fulfillment": {
+        "delivered_at": "2026-11-30T02:18:17.635403+00:00",
+        "fulfillment_id": "SIM-DELIVERY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "linked_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "report": {
+          "batch": "WX7-24B",
+          "case_id": "SIM-PO-9202",
+          "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+          "mode": "simulation",
+          "report_id": "SIM-LAB-REPORT-9202"
+        },
+        "report_fingerprint": "e8e18516ce18561c7f65f9190b2859cf44ccabb336764e578389ce6070076de6"
+      },
+      "max_uses": 1,
+      "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+      "provider_contract": {
+        "agreement_no": "SIM-AGR-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "authorization_request_sha256": "9e9dcd979c9a39b8b9033df6e45dc1db014dd0c3c84874c1d8f10efcddfc0a31",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "expires_at": "2026-11-30T02:28:17.622117+00:00",
+        "external_delegation_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "grant_query_sha256": "1b03c08c032ea0eac2834f469352f8fad6cc41652d866d86ad3e155f346de6b7",
+        "method": "alipay.user.agreement.delegation.apply",
+        "mode": "local_contract_rehearsal",
+        "provider_validity_end_time": "2026-11-30 23:59:59",
+        "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+        "remaining_minor": 99000,
+        "remaining_times": 1,
+        "status": "NORMAL"
+      },
+      "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+      "quote_snapshot": {
+        "amount_minor": 99000,
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "currency": "CNY",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "quote_id": "SIM-LAB-QUOTE-9202",
+        "service": "工业芯片第三方批次复检"
+      },
+      "receipt": {
+        "amount_minor": 99000,
+        "charge_request_sha256": "8aaa124830bec3c9002e812677d21a39da67fc360b5e62ff0ecb4dc17b566ae6",
+        "currency": "CNY",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "prepay_id": "SIM-PREPAY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "query_method": "alipay.trade.query",
+        "receipt_id": "RECEIPT-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "settled_at": "2026-11-30T02:18:17.628467+00:00",
+        "status": "settled_simulation",
+        "trade_query_sha256": "3c8ccbae92be371261d1c8391e8897a767e1e37774beeca1343505f65ab935ae"
+      },
+      "reconciled_by": null,
+      "report": {
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+        "mode": "simulation",
+        "report_id": "SIM-LAB-REPORT-9202"
+      },
+      "status": "delivered",
+      "uses": 1
+    },
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": {
+      "report_origin": "generated_simulation",
+      "report_signature_verified_at_acceptance": false,
+      "sample_identity": "unverified",
+      "sample_custody": "unverified",
+      "explanation": "报告中的样本编号是实验室的声明；订单未绑定买方样本，且未核验取样、封样和交接记录。"
+    }
+  },
+  "ins_part_ref": {
+    "mode": "simulation",
+    "quote": {
+      "amount_minor": 99000,
+      "batch": "WX7-24B",
+      "case_id": "SIM-PO-9202",
+      "currency": "CNY",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "service": "工业芯片第三方批次复检"
+    },
+    "order": {
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "authorized_by": null,
+      "case_revision": 2,
+      "created_at": "2026-11-30T02:18:17.622117+00:00",
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "executed_by": null,
+      "expires_at": "2026-11-30T02:28:17.622117+00:00",
+      "fulfilled_by": null,
+      "fulfillment": {
+        "delivered_at": "2026-11-30T02:18:17.635403+00:00",
+        "fulfillment_id": "SIM-DELIVERY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "linked_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "report": {
+          "batch": "WX7-24B",
+          "case_id": "SIM-PO-9202",
+          "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+          "mode": "simulation",
+          "report_id": "SIM-LAB-REPORT-9202"
+        },
+        "report_fingerprint": "e8e18516ce18561c7f65f9190b2859cf44ccabb336764e578389ce6070076de6"
+      },
+      "max_uses": 1,
+      "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+      "provider_contract": {
+        "agreement_no": "SIM-AGR-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "authorization_request_sha256": "9e9dcd979c9a39b8b9033df6e45dc1db014dd0c3c84874c1d8f10efcddfc0a31",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "expires_at": "2026-11-30T02:28:17.622117+00:00",
+        "external_delegation_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "grant_query_sha256": "1b03c08c032ea0eac2834f469352f8fad6cc41652d866d86ad3e155f346de6b7",
+        "method": "alipay.user.agreement.delegation.apply",
+        "mode": "local_contract_rehearsal",
+        "provider_validity_end_time": "2026-11-30 23:59:59",
+        "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+        "remaining_minor": 99000,
+        "remaining_times": 1,
+        "status": "NORMAL"
+      },
+      "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+      "quote_snapshot": {
+        "amount_minor": 99000,
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "currency": "CNY",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "quote_id": "SIM-LAB-QUOTE-9202",
+        "service": "工业芯片第三方批次复检"
+      },
+      "receipt": {
+        "amount_minor": 99000,
+        "charge_request_sha256": "8aaa124830bec3c9002e812677d21a39da67fc360b5e62ff0ecb4dc17b566ae6",
+        "currency": "CNY",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "prepay_id": "SIM-PREPAY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "query_method": "alipay.trade.query",
+        "receipt_id": "RECEIPT-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "settled_at": "2026-11-30T02:18:17.628467+00:00",
+        "status": "settled_simulation",
+        "trade_query_sha256": "3c8ccbae92be371261d1c8391e8897a767e1e37774beeca1343505f65ab935ae"
+      },
+      "reconciled_by": null,
+      "refunded_amount_minor": 10000,
+      "refunds": [
+        {
+          "amount_minor": 10000,
+          "currency": "CNY",
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "method": "alipay.trade.refund",
+          "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "refunded_at": "2026-11-30T02:18:17.641043+00:00",
+          "refunded_by": null,
+          "request_id": "REF-PART-DEMO",
+          "request_sha256": "4bd59d3db210749696d2f6883cab0efcad94d7b3f92f61775550c676b63dc1f4",
+          "status": "REFUND_SUCCESS"
+        }
+      ],
+      "report": {
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+        "mode": "simulation",
+        "report_id": "SIM-LAB-REPORT-9202"
+      },
+      "status": "delivered",
+      "uses": 1
+    },
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": {
+      "report_origin": "generated_simulation",
+      "report_signature_verified_at_acceptance": false,
+      "sample_identity": "unverified",
+      "sample_custody": "unverified",
+      "explanation": "报告中的样本编号是实验室的声明；订单未绑定买方样本，且未核验取样、封样和交接记录。"
+    }
+  },
+  "ins_full_ref": {
+    "mode": "simulation",
+    "quote": {
+      "amount_minor": 99000,
+      "batch": "WX7-24B",
+      "case_id": "SIM-PO-9202",
+      "currency": "CNY",
+      "merchant_id": "SIM-INDEPENDENT-LAB",
+      "quote_id": "SIM-LAB-QUOTE-9202",
+      "service": "工业芯片第三方批次复检"
+    },
+    "order": {
+      "attestations_fingerprint": "5d130bf231fe379f510ff5d7bbf365eec517d1e2d0b276114a1d24cc6faf5a84",
+      "authorized_by": null,
+      "case_revision": 2,
+      "created_at": "2026-11-30T02:18:17.622117+00:00",
+      "entitlement_revoked": true,
+      "evidence_fingerprint": "60cc554f882200298f7fee47e26c8d83a59680735749f1eb66476b2c0da70d33",
+      "executed_by": null,
+      "expires_at": "2026-11-30T02:28:17.622117+00:00",
+      "fulfilled_by": null,
+      "fulfillment": {
+        "delivered_at": "2026-11-30T02:18:17.635403+00:00",
+        "fulfillment_id": "SIM-DELIVERY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "linked_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "report": {
+          "batch": "WX7-24B",
+          "case_id": "SIM-PO-9202",
+          "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+          "mode": "simulation",
+          "report_id": "SIM-LAB-REPORT-9202"
+        },
+        "report_fingerprint": "e8e18516ce18561c7f65f9190b2859cf44ccabb336764e578389ce6070076de6"
+      },
+      "max_uses": 1,
+      "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+      "provider_contract": {
+        "agreement_no": "SIM-AGR-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "authorization_request_sha256": "9e9dcd979c9a39b8b9033df6e45dc1db014dd0c3c84874c1d8f10efcddfc0a31",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "expires_at": "2026-11-30T02:28:17.622117+00:00",
+        "external_delegation_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "grant_query_sha256": "1b03c08c032ea0eac2834f469352f8fad6cc41652d866d86ad3e155f346de6b7",
+        "method": "alipay.user.agreement.delegation.apply",
+        "mode": "local_contract_rehearsal",
+        "provider_validity_end_time": "2026-11-30 23:59:59",
+        "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+        "remaining_minor": 99000,
+        "remaining_times": 1,
+        "status": "NORMAL"
+      },
+      "quote_fingerprint": "1f92085802380cb6a66d4790831762c0fd4cabab5161a5394936087726559fc2",
+      "quote_snapshot": {
+        "amount_minor": 99000,
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "currency": "CNY",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "quote_id": "SIM-LAB-QUOTE-9202",
+        "service": "工业芯片第三方批次复检"
+      },
+      "receipt": {
+        "amount_minor": 99000,
+        "charge_request_sha256": "8aaa124830bec3c9002e812677d21a39da67fc360b5e62ff0ecb4dc17b566ae6",
+        "currency": "CNY",
+        "delegation_id": "SIM-DLG-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "merchant_id": "SIM-INDEPENDENT-LAB",
+        "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "prepay_id": "SIM-PREPAY-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "query_method": "alipay.trade.query",
+        "receipt_id": "RECEIPT-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+        "settled_at": "2026-11-30T02:18:17.628467+00:00",
+        "status": "settled_simulation",
+        "trade_query_sha256": "3c8ccbae92be371261d1c8391e8897a767e1e37774beeca1343505f65ab935ae"
+      },
+      "reconciled_by": null,
+      "refunded_amount_minor": 99000,
+      "refunds": [
+        {
+          "amount_minor": 10000,
+          "currency": "CNY",
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "method": "alipay.trade.refund",
+          "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "refunded_at": "2026-11-30T02:18:17.641043+00:00",
+          "refunded_by": null,
+          "request_id": "REF-PART-DEMO",
+          "request_sha256": "4bd59d3db210749696d2f6883cab0efcad94d7b3f92f61775550c676b63dc1f4",
+          "status": "REFUND_SUCCESS"
+        },
+        {
+          "amount_minor": 89000,
+          "currency": "CNY",
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "method": "alipay.trade.refund",
+          "order_id": "SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "provider_trade_no": "SIM-TRADE-SIM-LAB-58a5b2d587fc41eb824b8bf960f5b8a9",
+          "refunded_at": "2026-11-30T02:18:17.646348+00:00",
+          "refunded_by": null,
+          "request_id": "REF-FULL-DEMO",
+          "request_sha256": "4d6331e605e1c0d340a1118e116ee9b35543ddeba82d163eaf5fff4c5eba934f",
+          "status": "REFUND_SUCCESS"
+        }
+      ],
+      "report": {
+        "batch": "WX7-24B",
+        "case_id": "SIM-PO-9202",
+        "finding": "复验实物与隔离批次相符，按 QA 更正保留隔离，等待采购处置",
+        "mode": "simulation",
+        "report_id": "SIM-LAB-REPORT-9202"
+      },
+      "status": "refunded",
+      "uses": 1
+    },
+    "discovery": {
+      "mode": "simulation",
+      "requirements": {
+        "batch": "WX7-24B",
+        "quantity": 40,
+        "currency": "CNY",
+        "capability": "chip_batch_reinspection",
+        "max_amount_minor": 150000,
+        "max_eta_hours": 24
+      },
+      "offers": [
+        {
+          "merchant_id": "SIM-INDEPENDENT-LAB",
+          "merchant_name": "华辰独立检测",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 99000,
+          "eta_hours": 8,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+        },
+        {
+          "merchant_id": "SIM-REGIONAL-LAB",
+          "merchant_name": "联创工业材料实验室",
+          "case_id": "SIM-PO-9202",
+          "service": "工业芯片第三方批次复检",
+          "batch": "WX7-24B",
+          "currency": "CNY",
+          "amount_minor": 79000,
+          "eta_hours": 24,
+          "quantity": 40,
+          "expires_at": "2026-11-30T02:30:00+00:00",
+          "mode": "simulation",
+          "quote_id": "SIM-REINSPECT-D1421610EE6563C051E0C51D"
+        }
+      ],
+      "excluded": [
+        {
+          "merchant_id": "SIM-VISUAL-CHECK",
+          "merchant_name": "远通来料外观快检",
+          "reason_codes": [
+            "CAPABILITY_MISMATCH"
+          ]
+        },
+        {
+          "merchant_id": "SIM-VALUATION-LAB",
+          "merchant_name": "嘉域检测",
+          "reason_codes": [
+            "QUANTITY_UNSUPPORTED",
+            "ETA_EXCEEDED",
+            "CAPACITY_UNAVAILABLE"
+          ]
+        }
+      ],
+      "recommended_quote_id": "SIM-REINSPECT-8D12AE5D039CB155E23348ED"
+    },
+    "report_verification": null
+  }
+}
